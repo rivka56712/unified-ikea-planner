@@ -3,7 +3,7 @@ import { Database, Download, ExternalLink, FileUp, Plus, Search, Clock3 } from '
 import type { Module, System } from './types';
 
 type Product = {
-  id: string; articleNo: string; name: string; system: System;
+  id: string; articleNo: string; name: string; system: System; kind?: string;
   widthCm?: number; heightCm?: number; depthCm?: number; priceEur?: number;
   imageUrl?: string; productUrl?: string; source?: string;
   dimensionsVerified?: boolean; updatedAt?: string;
@@ -154,14 +154,15 @@ export default function CatalogBrowser({ onAdd }: { onAdd: (module: Omit<Module,
     {!loading && !error && !products.length && <div className="catalog-empty">No catalogue products yet. Import a CSV or JSON file containing PAX / METOD products. A template is documented in README.md.</div>}
     <div className="live-product-grid">{products.slice(0, 60).map(p => {
       const hasDims = Boolean(p.widthCm && p.heightCm && p.depthCm);
+      const canAdd = hasDims && p.kind !== 'interior';
       return <article className="live-product" key={`${p.system}-${p.articleNo}`}>
         {p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy"/> : <div className="product-placeholder"><Database size={19}/></div>}
-        <div className="live-product-copy"><span className={`tag ${p.system.toLowerCase()}`}>{p.system}</span><b>{p.name}</b><small>Art. {p.articleNo}</small>
+        <div className="live-product-copy"><span className={`tag ${p.system.toLowerCase()}`}>{p.kind === 'interior' ? 'KOMPLEMENT' : p.system}</span><b>{p.name}</b><small>Art. {p.articleNo}</small>
           <small>{hasDims ? `${p.widthCm} × ${p.heightCm} × ${p.depthCm} cm` : 'Dimensions missing — cannot add to 3D plan'}</small>
           {p.dimensionsVerified && <small>Dimensions marked verified</small>}
           {typeof p.priceEur === 'number' && <small>{new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(p.priceEur)}</small>}
         </div>
-        <div className="live-product-actions"><button title={hasDims ? 'Add as a planning block' : 'Cannot add: dimensions missing'} disabled={!hasDims} onClick={() => add(p)}><Plus size={14}/> Add</button><a href={p.productUrl || `https://www.ikea.com/de/de/search/?q=${encodeURIComponent(p.articleNo)}`} target="_blank" rel="noreferrer" title="Open product at IKEA"><ExternalLink size={14}/></a></div>
+        <div className="live-product-actions"><button title={canAdd ? 'Add as a planning block' : p.kind === 'interior' ? 'KOMPLEMENT belongs inside a PAX frame; not added as a room block' : 'Cannot add: dimensions missing'} disabled={!canAdd} onClick={() => add(p)}><Plus size={14}/> {p.kind === 'interior' ? 'Interior' : 'Add'}</button><a href={p.productUrl || `https://www.ikea.com/de/de/search/?q=${encodeURIComponent(p.articleNo)}`} target="_blank" rel="noreferrer" title="Open product at IKEA"><ExternalLink size={14}/></a></div>
       </article>;
     })}</div>
     <p className="catalog-footnote">CSV columns: articleNo, name, system, widthCm, heightCm, depthCm, priceEur, productUrl, imageUrl, source, dimensionsVerified. Missing dimensions stay missing; only complete products can be added to the 3D plan.</p>
