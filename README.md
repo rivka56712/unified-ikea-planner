@@ -4,34 +4,77 @@ A combined 2D/3D room planner prototype for IKEA PAX and METOD systems. The star
 
 ## Catalogue integration: free hybrid setup
 
-IKEA does not publish a supported public developer API for its product catalogue. This project uses a **third-party provider only as an optional data feed**, and links each result back to IKEA Germany for manual verification. It does not scrape IKEA pages or call undocumented IKEA endpoints.
+IKEA does not publish a supported public developer API for its product catalogue. This project therefore does **not** scrape IKEA pages, call undocumented IKEA endpoints, or require a paid data provider.
 
-The catalogue pipeline is:
+The free hybrid design has three layers:
 
-1. **Third-party data provider:** Happy Endpoint's IKEA API via RapidAPI, using the provider's free tier (subject to its current quota and terms).
-2. **Scheduled sync:** GitHub Actions searches Germany-market PAX, KOMPLEMENT and METOD products once per week, with manual workflow dispatch available.
-3. **Normalized snapshot:** results are mapped into `public/catalog.de.json`; the app reads this file without exposing an API key in the browser.
-4. **Official verification:** product links open the IKEA Germany listing or a search for the article number. Confirm dimensions, current status, price and compatibility before buying.
+1. **Official verification layer:** each catalogue record links to its IKEA Germany product page. Verify article number, product status and dimensions against the current IKEA listing.
+2. **Local normalized snapshot:** `public/catalog.de.json` is the versioned German-market catalogue used by the app.
+3. **Import/provider boundary:** import CSV or JSON records. A future official or licensed provider can use the same schema without changing the planner.
 
-### Enable the automatic refresh
+### What works now
 
-1. Create a RapidAPI account and subscribe to the free tier for [Happy Endpoint IKEA API](https://rapidapi.com/happyendpoint/api/ikea-api-pro). Review the current request allowance; free-tier quotas can change.
-2. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
-3. Add a secret named `RAPIDAPI_KEY` with the key from RapidAPI. Never commit the key or put it in a `VITE_*` variable.
-4. Open **Actions → Sync IKEA Germany catalogue (free tier) → Run workflow** to perform the first sync.
-5. Subsequent refreshes run weekly (three search requests per run). You can trigger a refresh manually at any time.
+- Import CSV or JSON from the Catalogue snapshot panel.
+- Search imported PAX and METOD records by name or article number.
+- Add a product to the plan only when all three dimensions are supplied.
+- Mark dimensions as verified with `dimensionsVerified: true`; this is an explicit provenance flag, not an automatic claim.
+- Export a normalized `catalog.de.json` snapshot.
+- Keep a browser-local working copy; commit the exported JSON to `public/catalog.de.json` to share it across users and deployments.
+- Missing dimensions remain missing and are never inferred from product names or families.
 
-The first run may reveal provider response fields that need mapping adjustments. If the provider errors, returns no recognizable products, or exceeds its quota, the workflow fails and leaves the previous catalogue snapshot untouched. No API key is currently configured in this repository, so the committed snapshot starts empty until you add the secret.
+### Seed catalogue included
 
-### Data quality and limitations
+The committed starter snapshot contains three records checked against IKEA Germany product pages on 2026-12-23:
 
-- The provider is independent and is **not affiliated with IKEA**.
-- This is a focused search result catalogue, not the complete IKEA Germany assortment.
-- The free quota and API response format are controlled by the provider.
-- The refresh is weekly, not real-time. Prices can be stale; the current adapter does not treat availability as guaranteed live stock.
-- Missing dimensions remain missing. Products without width, height and depth cannot be added to the 3D plan.
-- Imported products are simple planning blocks. Their presence does not prove that doors, hinges, frames, interiors or combinations are compatible.
-- Verify article numbers, dimensions, product status and prices on IKEA Germany before purchase.
+- **PAX frame**, article 904.582.21 — listing dimensions 49.8 × 236.4 × 58 cm; listed at €80 at check time.
+- **KOMPLEMENT clothes rail**, article 902.568.93 — 50 cm variant; geometry is incomplete, so it is searchable but cannot be added as a 3D block; listed at €5 at check time.
+- **METOD base cabinet**, article 502.056.26 — 60 × 80 × 60 cm; listed at €29 at check time.
+
+These are a small working seed, not a complete catalogue. Prices are dated snapshots and can change. Product pages: [PAX 904.582.21](https://www.ikea.com/de/de/p/pax-korpus-kleiderschrank-weiss-90458221/), [KOMPLEMENT 902.568.93](https://www.ikea.com/de/de/p/komplement-kleiderstange-weiss-90256893/), [METOD 502.056.26](https://www.ikea.com/de/de/p/metod-unterschrank-weiss-50205626/).
+
+### Import format
+
+CSV header (UTF-8; comma-delimited; quoted cells supported):
+
+```csv
+articleNo,name,system,widthCm,heightCm,depthCm,priceEur,productUrl,imageUrl,source,dimensionsVerified
+12345678,"Example PAX frame",PAX,50,236,58,80,https://www.ikea.com/de/de/p/example/,"","Illustrative only",false
+```
+
+The example row is illustrative only; its article number, product and price are not real IKEA data.
+
+Equivalent JSON:
+
+```json
+{
+  "schemaVersion": 1,
+  "market": "DE",
+  "currency": "EUR",
+  "provider": "Manual import",
+  "fetchedAt": null,
+  "products": [
+    {
+      "articleNo": "YOUR-ARTICLE-NUMBER",
+      "name": "Product name",
+      "system": "PAX",
+      "widthCm": 50,
+      "heightCm": 236,
+      "depthCm": 58,
+      "productUrl": "https://www.ikea.com/de/de/",
+      "source": "Source and check date",
+      "dimensionsVerified": false
+    }
+  ]
+}
+```
+
+Allowed `system` values are `PAX` and `METOD`. Prices are optional and should be treated as dated snapshots, not live prices. Do not copy images or catalogue data unless the source permits that use.
+
+### Important free-tier limitation
+
+There is no reliable, supported way to guarantee an always-current IKEA catalogue at zero cost without an official feed or a permitted free data source. This implementation deliberately provides a free import/export workflow rather than silently scraping IKEA or depending on a third-party quota that may change. It does **not** provide automatic live price, stock or product-status updates. The app displays snapshot/import timestamps and links each record back to IKEA for verification.
+
+A future connector must document its source, terms, quota, refresh cadence and failure behavior. Keep API keys server-side; never expose them in Vite `VITE_*` variables.
 
 ## Features
 
@@ -39,8 +82,7 @@ The first run may reveal provider response fields that need mapping adjustments.
 - Add/remove PAX and METOD modules.
 - 2D plan, front elevation and a basic Three.js 3D schematic.
 - Basic width/height overflow warnings.
-- Search the refreshed catalogue by product name or article number.
-- Add PAX frames and METOD cabinets with complete dimensions to the room model. KOMPLEMENT interior fittings are reference-only and are not placed as standalone room blocks.
+- Import, search and export a Germany-focused catalogue snapshot.
 - Export project JSON and a combined draft CSV.
 - Open official IKEA Germany planner pages.
 
@@ -52,25 +94,18 @@ Requires Node.js 20+ (Node 22 LTS recommended).
 npm install
 npm run dev
 npm run build
-```
-
-To refresh locally, set `RAPIDAPI_KEY` in your shell and run:
-
-```bash
-npm run catalog:sync
 npm run catalog:validate
 ```
 
 ## Project structure
 
 - `src/App.tsx` — editor, 2D plan/elevation, 3D schematic and exports
-- `src/CatalogBrowser.tsx` — catalogue snapshot search and add-to-plan UI
-- `src/catalog.ts` — editable starter planning assumptions
+- `src/CatalogBrowser.tsx` — catalogue import, search and snapshot export
+- `src/catalog.ts` — editable PAX/METOD planning assumptions
 - `src/types.ts` — room and module types
 - `public/catalog.de.json` — normalized German-market catalogue snapshot
-- `scripts/sync-ikea-catalog.mjs` — provider adapter and snapshot writer
-- `scripts/validate-catalog.mjs` — catalogue schema and data-quality checks
-- `.github/workflows/refresh-catalog.yml` — weekly/manual GitHub Actions refresh
+- `scripts/validate-catalog.mjs` — schema and data-quality validation
+- `.github/workflows/refresh-catalog.yml` — catalogue validation and production build
 
 ## IKEA planner hand-off
 
@@ -78,4 +113,4 @@ The application opens the official PAX and METOD planner pages, but does not aut
 
 ## Licence and source
 
-The project is not affiliated with or endorsed by IKEA. Provider API: [Happy Endpoint IKEA API documentation](https://github.com/happyendpointhq/ikea-api).
+The project is not affiliated with or endorsed by IKEA. Verify the applicable IKEA Germany terms before automating access to IKEA content.
