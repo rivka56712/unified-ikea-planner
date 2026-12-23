@@ -23,7 +23,10 @@ function isUsableCabinet(product: CatalogueProduct, system: System): boolean {
   if (product.system !== system || !product.dimensionsVerified) return false;
   if (!(product.widthCm && product.heightCm && product.depthCm)) return false;
   if (system === 'PAX') return /PAX Korpus Kleiderschrank/i.test(product.name);
-  return /^METOD (Hochschrank|Unterschrank|Wandschrank)(?: für Einbaugeräte)?\\b/i.test(product.name)
+  // IKEA Germany catalogue uses "Oberschrank" for wall cabinets; include it
+  // alongside Hochschrank, Unterschrank and Wandschrank. Use a real word
+  // boundary so the matcher works in JavaScript (not a literal backslash-b).
+  return /^METOD (Hochschrank|Unterschrank|Oberschrank|Wandschrank)(?: für Einbaugeräte)?\b/i.test(product.name)
     && !/Eck|Spüle|Spuel|Abzug|Kühlschrank|Kuehlschrank/i.test(product.name);
 }
 
