@@ -40,7 +40,7 @@ The first run may reveal provider response fields that need mapping adjustments.
 - 2D plan, front elevation and a basic Three.js 3D schematic.
 - Basic width/height overflow warnings.
 - Search the refreshed catalogue by product name or article number.
-- Add products with complete dimensions to the room model.
+- Add PAX frames and METOD cabinets with complete dimensions to the room model. KOMPLEMENT interior fittings are reference-only and are not placed as standalone room blocks.
 - Export project JSON and a combined draft CSV.
 - Open official IKEA Germany planner pages.
 
