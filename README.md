@@ -18,7 +18,7 @@ The catalogue pipeline is:
 1. Create a RapidAPI account and subscribe to the free tier for [Happy Endpoint IKEA API](https://rapidapi.com/happyendpoint/api/ikea-api-pro). Review the current request allowance; free-tier quotas can change.
 2. In this GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**.
 3. Add a secret named `RAPIDAPI_KEY` with the key from RapidAPI. Never commit the key or put it in a `VITE_*` variable.
-4. Open **Actions → Refresh IKEA Germany catalogue → Run workflow** to perform the first sync.
+4. Open **Actions → Sync IKEA Germany catalogue (free tier) → Run workflow** to perform the first sync.
 5. Subsequent refreshes run weekly (three search requests per run). You can trigger a refresh manually at any time.
 
 The first run may reveal provider response fields that need mapping adjustments. If the provider errors, returns no recognizable products, or exceeds its quota, the workflow fails and leaves the previous catalogue snapshot untouched. No API key is currently configured in this repository, so the committed snapshot starts empty until you add the secret.
