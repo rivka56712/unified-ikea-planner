@@ -38,7 +38,7 @@ function buildModules(products: CatalogueProduct[], system: System, maxWidth: nu
   const selected: ModuleItem[] = [];
   let instanceId = 1;
   while (remaining > 0) {
-    const next = candidates.find(p => (p.widthCm || 0) <= remaining && !selected.some(s => s.articleNo === p.articleNo));
+    const next = candidates.find(p => (p.widthCm || 0) <= remaining);
     if (!next) break;
     selected.push({ ...next, instanceId: instanceId++ });
     remaining -= next.widthCm || 0;
