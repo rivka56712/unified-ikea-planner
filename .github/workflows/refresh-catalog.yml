@@ -1,0 +1,36 @@
+name: Refresh IKEA Germany catalogue
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Weekly refresh: 3 provider requests per run, to keep free-tier usage predictable.
+    - cron: "23 5 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh PAX, KOMPLEMENT and METOD data
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+        run: node scripts/sync-ikea-catalog.mjs
+      - name: Commit updated catalogue snapshot
+        run: |
+          if git diff --quiet -- public/catalog.de.json; then
+            echo "Catalogue unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/catalog.de.json
+          git commit -m "Refresh IKEA Germany catalogue"
+          git push

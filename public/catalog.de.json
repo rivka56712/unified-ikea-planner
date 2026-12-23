@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "market": "DE",
+  "currency": "EUR",
+  "provider": "Not configured",
+  "fetchedAt": null,
+  "productCount": 0,
+  "products": [],
+  "limitations": ["Add the RAPIDAPI_KEY GitHub Actions secret and run the catalogue refresh workflow."]
+}
