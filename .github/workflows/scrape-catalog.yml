@@ -1,0 +1,44 @@
+name: Refresh IKEA Germany catalogue
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ikea-catalogue-refresh
+  cancel-in-progress: false
+
+jobs:
+  scrape-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scrape public IKEA Germany category and product pages
+        run: node scripts/scrape-ikea-catalog.mjs
+      - name: Validate catalogue
+        run: npm run catalog:validate
+      - name: Build planner
+        run: |
+          npm install
+          npm run build
+      - name: Commit refreshed snapshot
+        run: |
+          if git diff --quiet -- public/catalog.de.json; then
+            echo "Catalogue unchanged; no commit needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/catalog.de.json
+          git commit -m "Refresh IKEA Germany PAX and METOD catalogue"
+          git push
