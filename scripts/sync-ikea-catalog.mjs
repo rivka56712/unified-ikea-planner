@@ -73,7 +73,7 @@ function normalize(product, family) {
     imageUrl: typeof image === 'string' ? image : first(image?.url, image?.src),
     productUrl: typeof url === 'string' ? url : undefined,
     source: 'Happy Endpoint / RapidAPI',
-    dimensionsVerified: Boolean(widthCm && heightCm && depthCm),
+    dimensionsVerified: false,
     rawUnit: first(dimensions.unit, product.dimensionUnit, product.dimension_unit),
   };
 }
