@@ -52,7 +52,7 @@ function normalizeProducts(input: unknown): Product[] {
     const name = String(raw.name || raw.title || '').trim();
     if (!articleNo || !name || !['PAX', 'METOD'].includes(system)) return null;
     return {
-      id: articleNo, articleNo, name, system: system as System,
+      id: articleNo, articleNo, name, system: system as System, kind: raw.kind || undefined,
       widthCm: optionalNumber(raw.widthCm ?? raw.width_cm ?? raw.width),
       heightCm: optionalNumber(raw.heightCm ?? raw.height_cm ?? raw.height),
       depthCm: optionalNumber(raw.depthCm ?? raw.depth_cm ?? raw.depth),
