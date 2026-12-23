@@ -77,7 +77,35 @@ function createScene(host:HTMLDivElement, system:System, width:number, height:nu
   let frame=0;const animate=()=>{frame=requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);};animate();
   return ()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);controls.dispose();renderer.dispose();scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if((m as THREE.MeshStandardMaterial).map)(m as THREE.MeshStandardMaterial).map!.dispose();m.dispose();});}});renderer.domElement.remove();};
 }
-export default function BuiltInVisualizer(){
+
+function CostSummary(){
+ const [prices,setPrices]=useState({pax100:100,pax50:80,rail50:5,metodHigh:71,metodBase:29,metodWall:0});
+ const euro=(n:number)=>n.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+ const edit=(key:keyof typeof prices,value:number)=>setPrices(v=>({...v,[key]:Math.max(0,value)}));
+ const line=(label:string,qty:number,key:keyof typeof prices,detail:string)=><div className="cost-line" key={key}><span><b>{label}</b><small>{detail}</small></span><label><input aria-label={label+' unit price'} type="number" min="0" step=".5" value={prices[key]} onChange={e=>edit(key,+e.target.value)}/> €</label><strong>{euro(qty*prices[key])}</strong></div>;
+ const pax=prices.pax100+prices.pax50+2*prices.rail50;
+ const metod=prices.metodHigh+prices.metodBase+2*prices.metodWall;
+ return <section className="cost-summary"><div className="cost-heading"><div><span className="eyebrow">BUDGET OVERVIEW · IKEA GERMANY</span><h3>Module cost comparison</h3><p>Indicative quantities for this concept. Edit unit prices; unpriced components are clearly listed separately.</p></div></div>
+ <div className="cost-columns">
+  <article className="cost-card"><div className="cost-card-head"><b>PAX wardrobe</b><span>Open niche + closed bay</span></div>
+   {line('PAX frame 100 × 58 × 236',1,'pax100','1 frame · IKEA page price')}
+   {line('PAX frame 50 × 58 × 236',1,'pax50','1 frame · dated catalogue snapshot')}
+   {line('KOMPLEMENT rail 50 cm',2,'rail50','2 rails assumed for 100 cm niche')}
+   <div className="cost-total"><span>Known IKEA item subtotal</span><strong>{euro(pax)}</strong></div>
+   <div className="cost-unpriced"><b>Not included / needs selection</b><span>Door + hinges for 50 cm bay, shelves/drawers, top bridging cupboards, lower niche cabinet, oak lining, fillers, LED, handles and installation.</span></div>
+  </article>
+  <article className="cost-card"><div className="cost-card-head"><b>METOD construction</b><span>Tall bay + lower + overhead</span></div>
+   {line('METOD high cabinet 60 × 60 × 200',1,'metodHigh','1 carcass · IKEA category price')}
+   {line('METOD base cabinet 60 × 60 × 80',1,'metodBase','1 carcass · IKEA category price')}
+   {line('METOD wall cabinet 60 × 37 × 40',2,'metodWall','2 carcasses · enter current price')}
+   <div className="cost-total"><span>Known / entered IKEA item subtotal</span><strong>{euro(metod)}</strong></div>
+   <div className="cost-unpriced"><b>Not included / needs selection</b><span>Fronts, hinges, shelves, suspension rail, legs/plinth, cover panels, oak niche lining, hanging rail, LED, fillers, handles and installation.</span></div>
+  </article>
+ </div>
+ <p className="cost-footnote">Editable reference prices, not a live IKEA quote. PAX 100 cm frame €100 and METOD high/base carcasses €71/€29 were checked on IKEA Germany pages on 23 Dec 2026. PAX 50 cm €80 is from the project's dated starter catalogue snapshot. METOD wall-cabinet price defaults to €0 until confirmed. Delivery, assembly, custom carpentry and installation are excluded.</p>
+ </section>;
+}
+\nexport default function BuiltInVisualizer(){
  const [system,setSystem]=useState<System>('PAX');const [width,setWidth]=useState(166);const [height,setHeight]=useState(240);const [depth,setDepth]=useState(65);const host=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!host.current)return;return createScene(host.current,system,width,height,depth);},[system,width,height,depth]);
  return <section className="built-visualizer">
@@ -89,7 +117,7 @@ export default function BuiltInVisualizer(){
    <label>Height <b>{height} cm</b><input type="range" min="200" max="280" value={height} onChange={e=>setHeight(+e.target.value)}/></label>
    <label>Depth <b>{depth} cm</b><input type="range" min="50" max="100" value={depth} onChange={e=>setDepth(+e.target.value)}/></label>
   </div>
-  <div className="built-warning"><Info size={14}/>{system==='PAX'?'PAX frames are represented with 58 cm nominal cabinet depth; custom bridging cupboards, niche lining and fillers are illustrative.':'METOD uses 60 cm nominal tall/base cabinet depth; the open niche, hanging rail and wood lining are custom details.'} This is a high-quality interactive concept render, not an IKEA-certified product assembly or measured photogrammetry.</div>
+  <CostSummary/>\n  <div className="built-warning"><Info size={14}/>{system==='PAX'?'PAX frames are represented with 58 cm nominal cabinet depth; custom bridging cupboards, niche lining and fillers are illustrative.':'METOD uses 60 cm nominal tall/base cabinet depth; the open niche, hanging rail and wood lining are custom details.'} This is a high-quality interactive concept render, not an IKEA-certified product assembly or measured photogrammetry.</div>
   <div className="built-actions"><a href={system==='PAX'?'https://www.ikea.com/de/de/planners/pax-planner/':'https://kitchen.planner.ikea.com/de/de/'} target="_blank" rel="noreferrer">Open {system} planner ↗</a><small>Changes update the 3D concept immediately.</small></div>
  </section>;
 }
