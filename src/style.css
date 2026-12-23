@@ -9,3 +9,6 @@ label.catalog-refresh input[type=file]{position:absolute;inset:0;width:100%;heig
 .catalog-refresh:disabled{opacity:.5;cursor:not-allowed}
 
 /* Catalogue import UX */
+
+/* Generic room / area editor */
+select{width:100%;border:1px solid #e4e1d9;border-radius:6px;padding:8px 9px;font:500 12px 'DM Sans';color:#282720;background:#fbfaf8;min-width:0}.empty-items{font-size:11px;line-height:1.5;color:#89877e;padding:10px;border:1px dashed #dedbd2;border-radius:8px;margin:0 0 9px}
