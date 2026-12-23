@@ -1,6 +1,18 @@
 # Unified IKEA Planner
 
-A combined 2D/3D room planner prototype for IKEA PAX and METOD systems. The starter hallway project uses 166 cm width, 240 cm height, 67 cm left clearance and 100 cm right clearance.
+A general-purpose room and area planner prototype. Create a named space, choose its type, edit its dimensions and place PAX / METOD modules in a shared 2D and 3D concept model. The starter space is a neutral example; its dimensions are editable test values, not product constraints or recommended room dimensions.
+
+The data model is deliberately separated into a **space** (name, type and geometry) and **items** (positioned products/modules). The current editor handles one rectangular space per project. A selected part of a larger room can be modelled as a custom space by entering that area's dimensions.
+
+## Current planning scope
+
+- Space types: bedroom, kitchen, living room, hallway, office, utility room, walk-in wardrobe and custom space / zone.
+- Editable width, depth / length and height.
+- Add/remove PAX and METOD modules; position each item with X and Z coordinates and edit its dimensions.
+- Shared 2D plan, front elevation and 3D schematic.
+- Basic boundary checks against the space dimensions.
+- Export a project JSON with a `spaces` collection and a combined draft CSV.
+- Catalogue data remains independent of room type and geometry.
 
 ## Catalogue integration: free hybrid setup
 
@@ -76,15 +88,15 @@ There is no reliable, supported way to guarantee an always-current IKEA catalogu
 
 A future connector must document its source, terms, quota, refresh cadence and failure behavior. Keep API keys server-side; never expose them in Vite `VITE_*` variables.
 
-## Features
+## Roadmap (not implemented yet)
 
-- Edit room dimensions and clearances.
-- Add/remove PAX and METOD modules.
-- 2D plan, front elevation and a basic Three.js 3D schematic.
-- Basic width/height overflow warnings.
-- Import, search and export a Germany-focused catalogue snapshot.
-- Export project JSON and a combined draft CSV.
-- Open official IKEA Germany planner pages.
+- Multiple spaces / rooms within one project and saved named zones within a room.
+- L-shaped and arbitrary polygon boundaries.
+- Doors, windows, opening direction and clearance zones.
+- Obstacles and building features such as radiators, pillars, stairs and sloped ceilings.
+- Generic furniture, fixtures and user-defined objects beyond PAX / METOD.
+- Item rotation, snapping, collision checks and richer dimension annotations.
+- Import or direct hand-off of designs to IKEA planner projects (subject to supported IKEA functionality).
 
 ## Run locally
 
@@ -102,7 +114,7 @@ npm run catalog:validate
 - `src/App.tsx` — editor, 2D plan/elevation, 3D schematic and exports
 - `src/CatalogBrowser.tsx` — catalogue import, search and snapshot export
 - `src/catalog.ts` — editable PAX/METOD planning assumptions
-- `src/types.ts` — room and module types
+- `src/types.ts` — space and positioned-item types
 - `public/catalog.de.json` — normalized German-market catalogue snapshot
 - `scripts/validate-catalog.mjs` — schema and data-quality validation
 - `.github/workflows/refresh-catalog.yml` — catalogue validation and production build
