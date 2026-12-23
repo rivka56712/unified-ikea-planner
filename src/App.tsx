@@ -237,7 +237,7 @@ export default function App() {
         <label><span>Vision model</span><input value={llmModel} onChange={e=>setLlmModel(e.target.value)} placeholder="e.g. gpt-4.1-mini"/></label>
         <label className="llm-key"><span>API key (used for this session only)</span><input type="password" autoComplete="off" value={llmApiKey} onChange={e=>setLlmApiKey(e.target.value)} placeholder="Paste your provider API key"/></label>
       </div>
-      <div className="llm-actions"><button className="generate-button" onClick={analyzeWithLLM} disabled={!image || llmBusy}>{llmBusy?'Analyzing image…':'Analyze image with my LLM'}</button><span>Key is kept in page memory only; it is sent directly to your provider with the image.</span></div>
+      <div className="llm-actions"><button className="generate-button" onClick={analyzeWithLLM} disabled={!image || llmBusy}>{llmBusy?'Analyzing image…':'Analyze image with my LLM'}</button><span>Not saved by the app. Your key and image go directly to the provider; browser DevTools/network access can expose the key.</span></div>
       {llmAnalysis&&<div className="ai-result">
         <div><b>AI recommendation: {llmAnalysis.recommendation?.system || 'Not determined'}</b><span>Confidence: {llmAnalysis.recommendation?.confidence || 'not stated'}</span></div>
         {llmAnalysis.recommendation?.reason&&<p>{llmAnalysis.recommendation.reason}</p>}
@@ -246,7 +246,7 @@ export default function App() {
         {llmAnalysis.notes?.length ? <p>Notes: {llmAnalysis.notes.join(' · ')}</p> : null}
         {llmAnalysis.uncertain_measurements?.length ? <p className="ai-warning">Please verify: {llmAnalysis.uncertain_measurements.join(' · ')}</p> : null}
       </div>}
-      <p className="helper">Works with providers exposing the OpenAI-compatible Chat Completions API and a vision-capable model. Some providers block browser requests (CORS); those require a small proxy/backend. Your provider may charge for image and token usage. Do not use a shared/public computer for API keys.</p>
+      <p className="helper">Works with providers exposing the OpenAI-compatible Chat Completions API and a vision-capable model. Some providers block browser requests (CORS); those require a small proxy/backend. Your provider may charge for image and token usage. Use a dedicated, low-limit API key and avoid shared/public computers. Browser-based BYOK is convenient but is not a secure secret vault.</p>
     </section>
     <section className="panel generator">
       <div className="section-title"><CheckCircle2 size={18}/><div><h3>3. Generate interior</h3><p>Uses cabinet products with verified dimensions from the saved IKEA Germany catalogue.</p></div></div>
