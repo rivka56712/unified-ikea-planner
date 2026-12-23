@@ -3,6 +3,7 @@ import { Box, Download, ExternalLink, Plus, Ruler, Trash2, Cuboid, Grid2X2, Aler
 import * as THREE from 'three';
 import { catalog, starterModules } from './catalog';
 import type { Module, Room, System } from './types';
+import CatalogBrowser from './CatalogBrowser';
 
 const initialRoom: Room = { width:166, height:240, depth:100, leftClearance:67, rightClearance:100 };
 
@@ -59,6 +60,7 @@ export default function App() {
       {(remaining<0||warnings.length>0)&&<div className="warning"><AlertTriangle size={17}/><span>{remaining<0?'Modules exceed the available width. ':''}{warnings.length?`${warnings.length} module(s) exceed room height or width.`:''}</span></div>}
       <div className="handoff"><div><span className="eyebrow">PLANNER HAND-OFF</span><h3>Continue in IKEA planners</h3><p>Open the official German planners in separate tabs. This prototype does not inject a project into IKEA or generate IKEA planning codes.</p></div><div className="handoff-buttons"><a href="https://www.ikea.com/de/de/planners/" target="_blank" rel="noreferrer">IKEA planner overview <ExternalLink size={14}/></a><a href="https://www.ikea.com/addon-app/storageone/pax/web/latest/de/de/" target="_blank" rel="noreferrer">Open PAX planner <ExternalLink size={14}/></a><a href="https://kitchen.planner.ikea.com/de/de/" target="_blank" rel="noreferrer">Open kitchen / METOD planner <ExternalLink size={14}/></a></div></div>
       <div className="export-row"><div><b>Combined draft shopping list</b><small>CSV is a design inventory, not an IKEA checkout list. Article numbers and live prices are not yet integrated.</small></div><button onClick={exportCSV}><Download size={15}/> Export CSV</button></div>
+      <CatalogBrowser onAdd={(product) => setModules(v => [...v, { ...product, id: crypto.randomUUID(), x: v.reduce((max, m) => Math.max(max, m.x + m.width), 0) }])} />
     </section></div>
     <footer>Prototype v0.1 · Product dimensions are editable assumptions. Confirm all dimensions, assembly clearances, article numbers, availability and prices with IKEA Germany before purchase.</footer>
   </main>;
