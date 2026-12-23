@@ -1,6 +1,11 @@
 name: Refresh IKEA Germany catalogue
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/scrape-ikea-catalog.mjs"
+      - ".github/workflows/scrape-catalog.yml"
   workflow_dispatch:
   schedule:
     - cron: "23 4 * * 1"
