@@ -33,9 +33,9 @@ async function get(url) {
 function allowedByRobots(robots, path) {
   let active = false;
   const rules = [];
-  for (const raw of robots.split(/\\r?\\n/)) {
+  for (const raw of robots.split(/\r?\n/)) {
     const line = raw.split('#')[0].trim();
-    const match = line.match(/^([^:]+):\\s*(.*)$/);
+    const match = line.match(/^([^:]+):\s*(.*)$/);
     if (!match) continue;
     const key = match[1].toLowerCase();
     const value = match[2].trim();
@@ -47,7 +47,7 @@ function allowedByRobots(robots, path) {
 
 function structuredProducts(html) {
   const found = [];
-  const scripts = html.matchAll(/<script[^>]+type=["']application\\/ld\\+json["'][^>]*>([\\s\\S]*?)<\\/script>/gi);
+  const scripts = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
   for (const script of scripts) {
     try {
       const parsed = JSON.parse(script[1]);
@@ -69,35 +69,35 @@ function structuredProducts(html) {
 
 function categoryProductUrls(html) {
   const urls = new Set();
-  for (const match of html.matchAll(/href=["']([^"']*\\/de\\/de\\/p\\/[^"'?#]+)["']/gi)) {
+  for (const match of html.matchAll(/href=["']([^"']*\/de\/de\/p\/[^"'?#]+)["']/gi)) {
     let path = decode(match[1]);
     if (path.startsWith('//')) path = 'https:' + path;
     else if (path.startsWith('/')) path = BASE + path;
     try {
       const parsed = new URL(path);
-      if (parsed.hostname.endsWith('ikea.com') && /\\/p\\//.test(parsed.pathname)) urls.add(parsed.origin + parsed.pathname);
+      if (parsed.hostname.endsWith('ikea.com') && /\/p\//.test(parsed.pathname)) urls.add(parsed.origin + parsed.pathname);
     } catch { /* Ignore malformed links. */ }
   }
   return [...urls];
 }
 
 function textFromHtml(html) {
-  return decode(html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ')
-    .replace(/<style[\\s\\S]*?<\\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' '));
+  return decode(html.replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
 }
 
 function parseProduct(html, url, system, kind, categoryUrl) {
   const structured = structuredProducts(html)[0] || {};
-  const name = decode(structured.name || html.match(/<h1[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]+>/g, ' ') || '');
+  const name = decode(structured.name || html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, ' ') || '');
   if (!name) return null;
   const description = decode(structured.description || '');
-  const sku = String(structured.sku || structured.mpn || url.match(/-(\\d{8})\\/?$/)?.[1] || '');
+  const sku = String(structured.sku || structured.mpn || url.match(/-(\d{8})\/?$/)?.[1] || '');
   const articleNo = sku.replace(/[^0-9]/g, '').slice(-8);
-  if (!/^\\d{8}$/.test(articleNo)) return null;
+  if (!/^\d{8}$/.test(articleNo)) return null;
 
   const details = `${name} ${description} ${textFromHtml(html).slice(0, 12000)}`;
-  const dimensionsMatch = details.match(/(\\d{2,3}(?:[.,]\\d+)?)[x×](\\d{2,3}(?:[.,]\\d+)?)[x×](\\d{2,3}(?:[.,]\\d+)?)(?:\\s*cm)?/i);
+  const dimensionsMatch = details.match(/(\d{2,3}(?:[.,]\d+)?)[x×](\d{2,3}(?:[.,]\d+)?)[x×](\d{2,3}(?:[.,]\d+)?)(?:\s*cm)?/i);
   const dimensions = dimensionsMatch ? dimensionsMatch.slice(1).map(v => Number(v.replace(',', '.'))) : [];
   const offers = Array.isArray(structured.offers) ? structured.offers[0] : structured.offers;
   const priceRaw = offers?.price ?? offers?.lowPrice;
@@ -114,7 +114,7 @@ function parseProduct(html, url, system, kind, categoryUrl) {
   return {
     id: articleNo,
     articleNo,
-    name: name.replace(/\\s+/g, ' ').trim(),
+    name: name.replace(/\s+/g, ' ').trim(),
     system,
     ...(dimensions.length === 3 ? { widthCm: dimensions[0], heightCm: dimensions[1], depthCm: dimensions[2] } : {}),
     ...(priceEur ? { priceEur } : {}),
@@ -145,7 +145,7 @@ for (const category of allowedCategories) {
     console.log(`${category.system}: ${urls.length} product links from ${category.url}`);
     for (const productUrl of urls) {
       if (collected.size >= MAX_PRODUCTS) break;
-      const article = productUrl.match(/-(\\d{8})\\/?$/)?.[1];
+      const article = productUrl.match(/-(\d{8})\/?$/)?.[1];
       if (!article || collected.has(article)) continue;
       await sleep(DELAY_MS);
       try {
@@ -188,6 +188,6 @@ const output = {
   ],
   scrapeFailures: failures.slice(0, 50)
 };
-await writeFile(previousPath, JSON.stringify(output, null, 2) + '\\n');
+await writeFile(previousPath, JSON.stringify(output, null, 2) + '\n');
 console.log(`Saved ${collected.size} scraped products (${products.length} total) to public/catalog.de.json.`);
 if (failures.length) console.warn(`${failures.length} fetch/parse failures; see scrapeFailures in the snapshot.`);
