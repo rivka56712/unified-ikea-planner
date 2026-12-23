@@ -138,3 +138,12 @@ This is a conceptual elevation, not a parametric IKEA product assembly or an exa
 The editor includes a local image reference upload (PNG/JPG/WebP, up to 12 MB) and a dimension-driven starter converter. Select PAX or METOD, enter the available straight-run width, maximum height and maximum depth in centimetres, then generate a draft row from the modules in the local starter catalogue. The fit calculation maximizes the occupied width without exceeding the supplied run width; any remainder is shown. Generated modules are editable in the normal planner.
 
 **Important limitation:** the uploaded picture is a visual reference only. The current browser-only implementation does not run image recognition, OCR or AI interpretation, and does not extract dimensions from handwriting or a drawing. Measurements must be entered by the user. It currently handles one straight run, not corners or multi-wall layouts. The output is a planning concept based on starter dimensions, not a verified IKEA design or compatibility check. Confirm dimensions and product availability against current IKEA Germany information.
+
+
+## Interactive 3D wardrobe visualizer
+
+The built-in visualizer uses Three.js WebGL with physically based materials, procedural oak grain, soft lighting, shadow maps, a room alcove, wardrobe fronts, open hanging niche, coat forms and shelf styling. Drag to orbit and scroll/pinch to zoom. Width, height and depth sliders rebuild the scene. PAX uses a 58 cm nominal cabinet depth and METOD a 60 cm nominal depth within the entered alcove depth. This is a polished concept renderer, not photogrammetry, ray-traced product photography, an IKEA-certified assembly, or an exact product configurator.
+
+## GitHub Pages hosting
+
+The site is configured for deployment to GitHub Pages at `https://rivka56712.github.io/unified-ikea-planner/`. The `Deploy to GitHub Pages` workflow builds the Vite app and publishes `dist/` on pushes to `main`. Enable GitHub Pages with **Settings → Pages → Build and deployment → Source: GitHub Actions** if it is not already enabled.
