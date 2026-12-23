@@ -23,7 +23,7 @@ function createScene(host:HTMLDivElement, system:System, width:number, height:nu
   scene.add(new THREE.HemisphereLight('#fff5e8','#87796b',2.0));
   const key=new THREE.DirectionalLight('#fff0d9',3.3);key.position.set(-2.8,5,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-2;scene.add(key);
   const fill=new THREE.PointLight('#ffe0ad',38,5);fill.position.set(-.3,1.75,.2);scene.add(fill);
-  const w=width/100,h=height/100,d=depth/100,n=Math.min(1,width/100*.61),right=w-n;
+  const w=width/100,h=height/100,alcoveDepth=depth/100,d=Math.min(system==='PAX'?.58:.60,alcoveDepth),n=Math.min(1,width/100*.61),right=w-n;\n  const nicheCenter=-w/2+n/2,rightCenter=-w/2+n+right/2;
   const wood=woodTexture();
   const oak=new THREE.MeshStandardMaterial({map:wood,roughness:.76});
   const oakSide=new THREE.MeshStandardMaterial({color:'#b88d62',roughness:.8});
@@ -33,9 +33,9 @@ function createScene(host:HTMLDivElement, system:System, width:number, height:nu
   const metal=new THREE.MeshStandardMaterial({color:'#282827',metalness:.72,roughness:.28});
   const addBox=(x:number,y:number,z:number,sx:number,sy:number,sz:number,mat:THREE.Material,shadow=true)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.castShadow=shadow;o.receiveShadow=true;scene.add(o);return o;};
   // alcove shell and floor
-  addBox(0,-.045,0,3.8,.09,3.1,floorMat);
-  addBox(0,h/2,-d/2-.055,3.8,h+.1,.11,wallMat,false);
-  addBox(-w/2-.055,h/2,0,.11,h+0.1,d+1,wallMat,false);
+  addBox(0,-.045,0,3.8,.09,alcoveDepth+2,floorMat);
+  addBox(0,h/2,-alcoveDepth/2-.055,3.8,h+.1,.11,wallMat,false);
+  addBox(-w/2-.055,h/2,0,.11,h+0.1,alcoveDepth+1,wallMat,false);
   // cabinet carcass, back and side panels
   addBox(0,h/2,0,w,h,d,ivory);
   addBox(0,h/2,d/2-.025,w-.035,h-.035,.045,oak);
@@ -46,29 +46,29 @@ function createScene(host:HTMLDivElement, system:System, width:number, height:nu
   addBox(0,h-topH/2,front,w,topH,.045,ivory);
   for(let i=1;i<3;i++) addBox(-w/2+w*i/3,h-topH/2,front+.026,.009,topH-.025,.012,oakSide,false);
   // niche wood back and side returns
-  addBox(-right/2, h-topH-(h-topH-baseH)/2, d/2+.006,n,h-topH-baseH,.025,oak);
+  addBox(nicheCenter, h-topH-(h-topH-baseH)/2, d/2+.006,n,h-topH-baseH,.025,oak);
   addBox(-w/2+.012,h-topH-(h-topH-baseH)/2,0,.025,h-topH-baseH,d,oakSide);
   // right closed wardrobe, full height below top cabinets
-  addBox(n/2,h-topH-(h-topH)/2,front,right,h-topH,.05,ivory);
-  addBox(n/2,h-topH-(h-topH)/2,front+.03,.008,h-topH-.025,.012,oakSide,false);
+  addBox(rightCenter,h-topH-(h-topH)/2,front,right,h-topH,.05,ivory);
+  addBox(rightCenter,h-topH-(h-topH)/2,front+.03,.008,h-topH-.025,.012,oakSide,false);
   // bottom cupboards beneath niche
-  addBox(-right/2,baseH/2,front,n,baseH,.05,ivory);
-  addBox(-right/2,baseH/2,front+.03,.008,baseH-.025,.012,oakSide,false);
+  addBox(nicheCenter,baseH/2,front,n,baseH,.05,ivory);
+  addBox(nicheCenter,baseH/2,front+.03,.008,baseH-.025,.012,oakSide,false);
   // shelf, warm LED and rail
-  addBox(-right/2,h-topH-.06,d/2-.005,n-.045,.035,d-.04,oak);
-  addBox(-right/2,h-topH-.095,d/2+.015,n-.12,.009,.012,new THREE.MeshBasicMaterial({color:'#ffe2ae'}),false);
+  addBox(nicheCenter,h-topH-.06,d/2-.005,n-.045,.035,d-.04,oak);
+  addBox(nicheCenter,h-topH-.095,d/2+.015,n-.12,.009,.012,new THREE.MeshBasicMaterial({color:'#ffe2ae'}),false);
   const railY=h-topH-.48;
-  addBox(-right/2,railY,d/2-.17,n-.16,.022,.022,metal);
-  for(let i=0;i<4;i++){const x=-right/2+(i+.5)*(n/4);const hanger=new THREE.Group();const hook=new THREE.Mesh(new THREE.TorusGeometry(.025,.003,6,14,Math.PI),metal);hook.rotation.z=Math.PI;hook.position.y=.12;hanger.add(hook);const arms=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.18,6),metal);arms.rotation.z=Math.PI/2;arms.position.y=.06;hanger.add(arms);hanger.position.set(x,railY-.04,d/2-.17);scene.add(hanger);
+  addBox(nicheCenter,railY,d/2-.17,n-.16,.022,.022,metal);
+  for(let i=0;i<4;i++){const x=-w/2+(i+.5)*(n/4);const hanger=new THREE.Group();const hook=new THREE.Mesh(new THREE.TorusGeometry(.025,.003,6,14,Math.PI),metal);hook.rotation.z=Math.PI;hook.position.y=.12;hanger.add(hook);const arms=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.18,6),metal);arms.rotation.z=Math.PI/2;arms.position.y=.06;hanger.add(arms);hanger.position.set(x,railY-.04,d/2-.17);scene.add(hanger);
     const coat=makeCoat(['#262625','#b68e68','#762e3e','#30302e'][i],.78+(i%2)*.08,.32);coat.position.set(x,railY-.11,d/2-.12);scene.add(coat);}
   // shelf decor: woven basket, plant pot, lower cushion and vase
   const basketMat=new THREE.MeshStandardMaterial({color:'#bda17e',roughness:1});
-  addBox(-right/2-.22,h-topH-.025,d/2-.12,.42,.19,.25,basketMat);
+  addBox(nicheCenter-.22,h-topH-.025,d/2-.12,.42,.19,.25,basketMat);
   const potMat=new THREE.MeshPhysicalMaterial({color:'#e8e1d7',roughness:.24});
-  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.06,.19,32),potMat);pot.position.set(-right/2+.28,h-topH-.19,d/2-.11);pot.castShadow=true;scene.add(pot);
-  for(let i=0;i<8;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:i%2?'#526b42':'#71865a',roughness:.8}));leaf.scale.set(1.4,.35,.55);leaf.position.set(-right/2+.28+Math.sin(i*2.4)*.12,h-topH-.07+Math.cos(i*1.7)*.14,d/2-.11+Math.cos(i)*.07);leaf.rotation.z=i*.6;scene.add(leaf);}
-  const lowerPot=new THREE.Mesh(new THREE.CylinderGeometry(.065,.055,.22,24),potMat);lowerPot.position.set(-right/2+.3,baseH+.12,d/2-.12);scene.add(lowerPot);
-  const candle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.075,20),new THREE.MeshStandardMaterial({color:'#b99a72'}));candle.position.set(-right/2+.08,baseH+.045,d/2-.12);scene.add(candle);
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.06,.19,32),potMat);pot.position.set(nicheCenter+.28,h-topH-.19,d/2-.11);pot.castShadow=true;scene.add(pot);
+  for(let i=0;i<8;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:i%2?'#526b42':'#71865a',roughness:.8}));leaf.scale.set(1.4,.35,.55);leaf.position.set(nicheCenter+.28+Math.sin(i*2.4)*.12,h-topH-.07+Math.cos(i*1.7)*.14,d/2-.11+Math.cos(i)*.07);leaf.rotation.z=i*.6;scene.add(leaf);}
+  const lowerPot=new THREE.Mesh(new THREE.CylinderGeometry(.065,.055,.22,24),potMat);lowerPot.position.set(nicheCenter+.3,baseH+.12,d/2-.12);scene.add(lowerPot);
+  const candle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.075,20),new THREE.MeshStandardMaterial({color:'#b99a72'}));candle.position.set(nicheCenter+.08,baseH+.045,d/2-.12);scene.add(candle);
   // ground plane
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30),floorMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.095;ground.receiveShadow=true;scene.add(ground);
   const resize=()=>{if(!host.isConnected)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};
