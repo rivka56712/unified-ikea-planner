@@ -3,7 +3,8 @@ import { Box, Download, ExternalLink, Plus, Ruler, Trash2, Cuboid, Grid2X2, Aler
 import * as THREE from 'three';
 import { catalog, starterModules } from './catalog';
 import type { Module, Room, SpaceType, System } from './types';
-import CatalogBrowser from './CatalogBrowser';\nimport SketchConverter from './SketchConverter';
+import CatalogBrowser from './CatalogBrowser';
+import SketchConverter from './SketchConverter';
 
 const initialRoom: Room = { name:'Example room', type:'living-room', width:400, height:250, depth:350 };
 
