@@ -1,7 +1,7 @@
 {
   "name": "unified-ikea-planner",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -9,8 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "catalog:validate": "node scripts/validate-catalog.mjs",
     "planner:pax": "node server/open-planner.mjs pax",
-    "planner:metod": "node server/open-planner.mjs metod",
-    "catalog:sync": "node scripts/sync-ikea-catalog.mjs"
+    "planner:metod": "node server/open-planner.mjs metod"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
