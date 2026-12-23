@@ -31,7 +31,8 @@
       "productUrl": "https://www.ikea.com/de/de/p/komplement-kleiderstange-weiss-90256893/",
       "source": "IKEA Deutschland product page checked 2026-12-23; only 50 cm size recorded",
       "dimensionsVerified": false,
-      "updatedAt": "2026-12-23"
+      "updatedAt": "2026-12-23",
+      "kind": "interior"
     },
     {
       "id": "50205626",
