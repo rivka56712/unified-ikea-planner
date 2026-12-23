@@ -127,6 +127,12 @@ The application opens the official PAX and METOD planner pages, but does not aut
 
 The project is not affiliated with or endorsed by IKEA. Verify the applicable IKEA Germany terms before automating access to IKEA content.
 
+## Built-in wardrobe visualizer
+
+The app includes a photo-inspired built-in wardrobe concept visualizer. It starts with a 166 × 240 × 65 cm reference alcove and lets the user compare PAX and METOD concepts, switch between a front elevation and a depth schematic, adjust the niche and closed-section widths, and show/hide dimension labels. It distinguishes closed fronts, custom wood-lined niche surfaces and filler space. The IKEA planner links open the corresponding official planner.
+
+This is a conceptual elevation, not a parametric IKEA product assembly or an exact 3D scan. The overhead cupboards, niche lining, lighting, fillers and hanging-rail details may require custom parts. The visualizer does not save or transfer a design into an IKEA planner, and does not guarantee product compatibility or installation clearances.
+
 ## Sketch/photo-assisted conversion
 
 The editor includes a local image reference upload (PNG/JPG/WebP, up to 12 MB) and a dimension-driven starter converter. Select PAX or METOD, enter the available straight-run width, maximum height and maximum depth in centimetres, then generate a draft row from the modules in the local starter catalogue. The fit calculation maximizes the occupied width without exceeding the supplied run width; any remainder is shown. Generated modules are editable in the normal planner.
