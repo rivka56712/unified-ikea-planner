@@ -134,6 +134,7 @@ export default function CatalogBrowser({ onAdd }: { onAdd: (module: Omit<Module,
   }, null, 2) + '\n', 'application/json');
   const add = (p: Product) => onAdd({
     system: p.system, name: p.name, width: p.widthCm!, height: p.heightCm!, depth: p.depthCm!,
+    articleNo: p.articleNo, priceEur: p.priceEur, productUrl: p.productUrl,
     color: p.system === 'PAX' ? '#e7e4dc' : '#d8d1c5',
     notes: `IKEA article ${p.articleNo}; source: ${p.source || snapshot.provider}. ${p.dimensionsVerified ? 'Dimensions marked verified by importer; re-check before purchase.' : 'Dimensions supplied but not independently verified; confirm before purchase.'}`,
   });
