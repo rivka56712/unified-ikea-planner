@@ -98,13 +98,13 @@ function parseProduct(html, url, system, kind, categoryUrl) {
 
   const details = `${name} ${description} ${textFromHtml(html).slice(0, 12000)}`;
   const dimensionsMatch = details.match(/(\d{2,3}(?:[.,]\d+)?)[x×](\d{2,3}(?:[.,]\d+)?)[x×](\d{2,3}(?:[.,]\d+)?)(?:\s*cm)?/i);
-  const dimensions = dimensionsMatch ? dimensionsMatch.slice(1).map(v => Number(v.replace(',', '.'))) : [];
+  const dimensions = dimensionsMatch ? dimensionsMatch.slice(1).map(v => Number(v.replace(',', '.'))) : []; // IKEA names use width x depth x height.
   const offers = Array.isArray(structured.offers) ? structured.offers[0] : structured.offers;
   const priceRaw = offers?.price ?? offers?.lowPrice;
   const priceEur = priceRaw != null && Number.isFinite(Number(priceRaw)) && Number(priceRaw) > 0 ? Number(priceRaw) : undefined;
   const image = Array.isArray(structured.image) ? structured.image[0] : structured.image;
   const lower = name.toLowerCase();
-  const resolvedKind = /komplement|schublade|kleiderstange|boden|einsatz|korb|beleuchtung|aufbewahrung/i.test(lower)
+  const resolvedKind = /pax korpus kleiderschrank/i.test(lower) ? 'frame' : /komplement|schublade|kleiderstange|boden|einsatz|korb|beleuchtung|aufbewahrung/i.test(lower)
     ? 'interior'
     : /t[uü]r|front|scharnier|griff|blende|sockel|bein|schiene/i.test(lower)
       ? 'front-or-fitting'
@@ -116,7 +116,7 @@ function parseProduct(html, url, system, kind, categoryUrl) {
     articleNo,
     name: name.replace(/\s+/g, ' ').trim(),
     system,
-    ...(dimensions.length === 3 ? { widthCm: dimensions[0], heightCm: dimensions[1], depthCm: dimensions[2] } : {}),
+    ...(dimensions.length === 3 ? { widthCm: dimensions[0], depthCm: dimensions[1], heightCm: dimensions[2] } : {}),
     ...(priceEur ? { priceEur } : {}),
     productUrl: url,
     ...(image ? { imageUrl: typeof image === 'string' ? image : image.url } : {}),
