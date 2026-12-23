@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "catalog:validate": "node scripts/validate-catalog.mjs",
     "planner:pax": "node server/open-planner.mjs pax",
-    "planner:metod": "node server/open-planner.mjs metod"
+    "planner:metod": "node server/open-planner.mjs metod",
+    "catalog:sync": "node scripts/sync-ikea-catalog.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
