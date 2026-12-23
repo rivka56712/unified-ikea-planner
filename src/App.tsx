@@ -1,90 +1,134 @@
-import { useMemo, useState } from 'react';
-import { Box, Download, ExternalLink, Plus, Ruler, Trash2, Cuboid, Grid2X2, AlertTriangle } from 'lucide-react';
-import * as THREE from 'three';
-import { catalog, starterModules } from './catalog';
-import type { Module, Room, SpaceType, System } from './types';
-import CatalogBrowser from './CatalogBrowser';
-import SketchConverter from './SketchConverter';
-import BuiltInVisualizer from './BuiltInVisualizer';
-import ModuleCostSummary from './ModuleCostSummary';
+import { useMemo, useRef, useState } from 'react';
+import { ImagePlus, Ruler, RotateCcw, AlertTriangle, CheckCircle2, Download, X } from 'lucide-react';
 
-const initialRoom: Room = { name:'Example room', type:'living-room', width:400, height:250, depth:350 };
+type System = 'PAX' | 'METOD';
+type Wall = { id: number; length: string };
+type ModuleItem = { id: number; name: string; width: number; height: number; depth: number; price: string };
 
-function Scene3D({ modules, room }: { modules:Module[]; room:Room }) {
-  const hostRef = (node:HTMLDivElement|null) => {
-    if (!node || node.dataset.ready) return;
-    node.dataset.ready='1';
-    const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3f1ec');
-    const camera = new THREE.PerspectiveCamera(42, node.clientWidth/340, 0.1, 2000);
-    camera.position.set(room.width*.8,room.height*.8,room.depth*1.1); camera.lookAt(room.width/2,room.height/2,room.depth/2);
-    const renderer = new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(window.devicePixelRatio,2)); renderer.setSize(node.clientWidth,340); node.appendChild(renderer.domElement);
-    scene.add(new THREE.AmbientLight(0xffffff,2)); const light=new THREE.DirectionalLight(0xffffff,2); light.position.set(room.width,room.height*1.5,room.depth); scene.add(light);
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(room.width,2,room.depth),new THREE.MeshStandardMaterial({color:'#dedbd3'})); floor.position.set(room.width/2,-1,room.depth/2); scene.add(floor);
-    const wallMat = new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.32});
-    const back = new THREE.Mesh(new THREE.BoxGeometry(room.width,room.height,2),wallMat); back.position.set(room.width/2,room.height/2,room.depth); scene.add(back);
-    const side = new THREE.Mesh(new THREE.BoxGeometry(2,room.height,room.depth),wallMat); side.position.set(0,room.height/2,room.depth/2); scene.add(side);
-    for (const m of modules) { const mesh=new THREE.Mesh(new THREE.BoxGeometry(m.width,m.height,m.depth),new THREE.MeshStandardMaterial({color:m.color,roughness:.8})); mesh.position.set(m.x+m.width/2,m.height/2,m.z+m.depth/2); scene.add(mesh); }
-    renderer.render(scene,camera);
-    const resize=()=>{ if(!node.isConnected)return; camera.aspect=node.clientWidth/340; camera.updateProjectionMatrix(); renderer.setSize(node.clientWidth,340); renderer.render(scene,camera); };
-    window.addEventListener('resize',resize);
-    (node as any).__cleanup=()=>{window.removeEventListener('resize',resize);renderer.dispose();};
-  };
-  return <div className="scene" ref={hostRef}><div className="scene-label"><Cuboid size={15}/> 3D concept view · schematic</div></div>;
+const specs = {
+  PAX: { depth: 58, height: 236, clearanceDepth: 60, clearanceHeight: 238, widths: [100,75,50] },
+  METOD: { depth: 60, height: 200, clearanceDepth: 62, clearanceHeight: 202, widths: [80,60,40,20] }
+};
+
+function makeModules(system: System, available: number): ModuleItem[] {
+  const widths = specs[system].widths;
+  let left = Math.max(0, Math.floor(available));
+  const result: ModuleItem[] = [];
+  let id = 1;
+  for (const width of widths) while (left >= width) {
+    result.push({ id: id++, name: system === 'PAX' ? 'PAX wardrobe frame' : 'METOD high cabinet', width, height: specs[system].height, depth: specs[system].depth, price: '' });
+    left -= width;
+  }
+  return result;
 }
-
-const spaceTypes: {value:SpaceType;label:string}[] = [
-  {value:'bedroom',label:'Bedroom'},{value:'kitchen',label:'Kitchen'},{value:'living-room',label:'Living room'},
-  {value:'hallway',label:'Hallway'},{value:'office',label:'Office'},{value:'utility',label:'Utility room'},
-  {value:'walk-in-wardrobe',label:'Walk-in wardrobe'},{value:'custom',label:'Custom space / zone'}
-];
 
 export default function App() {
-  const [room,setRoom]=useState(initialRoom); const [modules,setModules]=useState(starterModules); const [system,setSystem]=useState<System>('PAX'); const [view,setView]=useState<'plan'|'elevation'|'3d'>('plan');
-  const used=modules.reduce((s,m)=>s+m.width,0); const remaining=room.width-used;
-  const warnings=modules.filter(m=>m.height>room.height || m.x+m.width>room.width || m.z+m.depth>room.depth || m.x<0 || m.z<0);
-  const add=(name:string)=>{const item=catalog[system].find(x=>x.name===name)!;setModules(v=>[...v,{...item,id:crypto.randomUUID(),x:0,z:0}]);};
-  const updateRoom=(key:'width'|'height'|'depth',value:number)=>setRoom(v=>({...v,[key]:value}));
-  const updateModule=(id:string,key:'x'|'z'|'width'|'height'|'depth',value:number)=>setModules(v=>v.map(m=>m.id===id?{...m,[key]:value}:m));
-  const exportJSON=()=>download('unified-ikea-project.json',JSON.stringify({schemaVersion:2,name:room.name,market:'DE',spaces:[{...room,modules}],disclaimer:'Planning concept only. Confirm all dimensions, article numbers, compatibility and prices with IKEA Germany.'},null,2),'application/json');
-  const exportCSV=()=>download('shopping-list-draft.csv',['System,Module,Article number,Width cm,Height cm,Depth cm,Count,Unit price EUR,Line total EUR,Price status',''+modules.map(m=>[m.system,m.name,m.articleNo||'',m.width,m.height,m.depth,1,m.priceEur??'',m.priceEur??'',typeof m.priceEur==='number'?'Catalogue price':'Price missing — enter in cost summary'].map(csv).join(',')).join('\n')].join('\n'),'text/csv');
-  const totals=useMemo(()=>modules.reduce((a,m)=>({...a,[m.system]:(a[m.system]||0)+1}),{} as Record<string,number>),[modules]);
-  const typeLabel=spaceTypes.find(t=>t.value===room.type)?.label || 'Custom space';
+  const [fileName,setFileName] = useState('');
+  const [image,setImage] = useState('');
+  const [mark,setMark] = useState<{x:number;y:number}[]>([]);
+  const [walls,setWalls] = useState<Wall[]>([{id:1,length:''},{id:2,length:''},{id:3,length:''}]);
+  const [ceiling,setCeiling] = useState('240');
+  const [depth,setDepth] = useState('65');
+  const [targetWall,setTargetWall] = useState('1');
+  const [system,setSystem] = useState<System>('PAX');
+  const [generated,setGenerated] = useState(false);
+  const [error,setError] = useState('');
+  const [modules,setModules] = useState<ModuleItem[]>([]);
+  const [imageSize,setImageSize] = useState<{w:number;h:number}|null>(null);
+  const imageArea = useRef<HTMLDivElement>(null);
+
+  const wall = walls.find(w => w.id === Number(targetWall));
+  const wallLength = Number(wall?.length || 0);
+  const spec = specs[system];
+  const clearance = useMemo(() => {
+    const issues: string[] = [];
+    if (!Number.isFinite(wallLength) || wallLength <= 0) issues.push('Enter a valid length for the selected wall.');
+    if (wallLength < 1) issues.push('The selected wall has no usable length.');
+    if (Number(ceiling) < spec.clearanceHeight) issues.push(system + ' needs at least ' + spec.clearanceHeight + ' cm ceiling height for this cabinet configuration.');
+    if (Number(depth) < spec.clearanceDepth) issues.push(system + ' needs at least ' + spec.clearanceDepth + ' cm clear depth.');
+    if (wallLength <= 4) issues.push('The wall is too short to fit a cabinet with side clearance.');
+    return issues;
+  }, [wallLength,ceiling,depth,system,spec.clearanceHeight,spec.clearanceDepth]);
+  const fitWidth = Math.max(0, wallLength - 4);
+  const modulesWidth = modules.reduce((sum,m)=>sum+m.width,0);
+  const pricedTotal = modules.reduce((sum,m)=>sum+(m.price.trim() && Number.isFinite(Number(m.price.replace(',','.'))) ? Number(m.price.replace(',','.')) : 0),0);
+  const missingPrices = modules.filter(m=>!m.price.trim() || !Number.isFinite(Number(m.price.replace(',','.')))).length;
+
+  const upload = (file?: File) => {
+    setError(''); setGenerated(false); setModules([]); setMark([]);
+    if (!file) { setImage(''); setFileName(''); setImageSize(null); return; }
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type)) { setError('Upload a PNG, JPG or WebP drawing/photo.'); return; }
+    if (file.size > 12*1024*1024) { setError('The image must be 12 MB or smaller.'); return; }
+    const reader = new FileReader();
+    reader.onload = () => { const src=String(reader.result); setImage(src); setFileName(file.name); };
+    reader.onerror = () => setError('Could not read the image. Please try another file.');
+    reader.readAsDataURL(file);
+  };
+  const markImage = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!imageArea.current || mark.length >= 2) return;
+    const rect=imageArea.current.getBoundingClientRect();
+    const point={x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+    setMark(current=>[...current,point]);
+    setError('');
+  };
+  const generate = () => {
+    if (!image) { setError('Upload a drawing or photo first.'); return; }
+    if (mark.length !== 2) { setError('No cupboard sketch has been identified. Mark the two opposite corners of the cupboard sketch on the uploaded image.'); return; }
+    if (walls.length < 3 || walls.length > 4 || walls.some(w=>!w.length.trim() || !Number.isFinite(Number(w.length)) || Number(w.length)<=0)) { setError('Enter valid lengths for all 3 or 4 room walls.'); return; }
+    if (!Number.isFinite(Number(ceiling)) || Number(ceiling)<=0 || !Number.isFinite(Number(depth)) || Number(depth)<=0) { setError('Enter a valid ceiling height and usable room depth.'); return; }
+    if (clearance.length) { setError(clearance.join(' ')); setGenerated(false); setModules([]); return; }
+    const next=makeModules(system,fitWidth);
+    if (!next.length) { setError('No ' + system + ' module fits this wall after allowing 2 cm side clearance at each end.'); setGenerated(false); setModules([]); return; }
+    setModules(next); setGenerated(true); setError('');
+  };
+  const switchSystem = (next:System) => {
+    setSystem(next); setGenerated(false); setModules([]); setError('');
+  };
+  const updatePrice = (id:number,value:string) => setModules(current=>current.map(m=>m.id===id?{...m,price:value}:m));
+  const exportCSV = () => {
+    const rows=[['System','Module','Width cm','Height cm','Depth cm','Quantity','Unit price EUR','Line total EUR']];
+    modules.forEach(m=>rows.push([system,m.name,String(m.width),String(m.height),String(m.depth),'1',m.price,m.price.trim()?String(Number(m.price.replace(',','.'))):'']));
+    const csv=rows.map(row=>row.map(v=>'"'+v.replaceAll('"','""')+'"').join(',')).join('\n');
+    const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); const a=document.createElement('a');a.href=url;a.download=system.toLowerCase()+'-module-summary.csv';a.click();URL.revokeObjectURL(url);
+  };
+  const addWall=()=>{if(walls.length<4)setWalls(current=>[...current,{id:Math.max(...current.map(w=>w.id))+1,length:''}]);};
+  const removeWall=(id:number)=>{if(walls.length>3){const next=walls.filter(w=>w.id!==id);setWalls(next);if(targetWall===String(id))setTargetWall(String(next[0].id));}};
+
   return <main className="app">
-    <header><div className="brand"><div className="mark"><Box/></div><div><div className="eyebrow">ROOM & SPACE DESIGN</div><h1>Unified IKEA Planner</h1></div></div><div className="header-actions"><span className="pill">Germany · prototype</span><button className="primary" onClick={exportJSON}><Download size={16}/> Export project</button></div></header>
-    <section className="intro"><div><div className="eyebrow">CURRENT PROJECT · {typeLabel.toUpperCase()}</div><h2>{room.name}</h2><p>Plan a complete room or a selected area. Combine IKEA systems and other furniture in one editable space model.</p></div><div className="stats"><div><strong>{room.width} cm</strong><span>width</span></div><div><strong>{room.depth} cm</strong><span>depth</span></div><div><strong>{modules.length}</strong><span>items</span></div></div></section>
-    <div className="layout"><aside className="panel controls"><div className="panel-heading"><div><span className="eyebrow">CONFIGURATION</span><h3>Space details</h3></div><Ruler size={19}/></div>
-      <div className="fields">
-        <label><span>Space name</span><input value={room.name} onChange={e=>setRoom(v=>({...v,name:e.target.value}))}/></label>
-        <label><span>Space type</span><select value={room.type} onChange={e=>setRoom(v=>({...v,type:e.target.value as SpaceType}))}>{spaceTypes.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
-      </div>
-      <div className="rule"/><div className="panel-heading"><div><span className="eyebrow">GEOMETRY · EDITABLE SAMPLE VALUES</span><h3>Space dimensions</h3></div></div>
-      <div className="fields two">
-        <label><span>Width (cm)</span><input type="number" min="1" value={room.width} onChange={e => updateRoom('width', Number(e.target.value))} /></label>
-        <label><span>Height (cm)</span><input type="number" min="1" value={room.height} onChange={e => updateRoom('height', Number(e.target.value))} /></label>
-        <label><span>Depth / length (cm)</span><input type="number" min="1" value={room.depth} onChange={e => updateRoom('depth', Number(e.target.value))} /></label>
-      </div>
-      <div className="rule"/><div className="panel-heading"><div><span className="eyebrow">ADD COMPONENTS</span><h3>Product system</h3></div></div>
-      <div className="tabs"><button className={system==='PAX'?'active':''} onClick={()=>setSystem('PAX')}>PAX</button><button className={system==='METOD'?'active':''} onClick={()=>setSystem('METOD')}>METOD</button></div>
-      <div className="catalog">{catalog[system].map(item=><button className="catalog-item" key={item.name} onClick={()=>add(item.name)}><span className="swatch" style={{background:item.color}}/><span><b>{item.name}</b><small>{item.width} × {item.height} × {item.depth} cm</small></span><Plus size={16}/></button>)}</div>
-      <div className="rule"/><div className="panel-heading"><h3>Items in space</h3><span className="muted">{modules.length}</span></div>
-      {!modules.length&&<p className="empty-items">No items placed yet. Add a module or catalogue product to start your layout.</p>}
-      <div className="module-list">{modules.map(m=><div className="module" key={m.id}><div className="module-top"><span className={'tag '+m.system.toLowerCase()}>{m.system}</span><b>{m.name}</b><button className="icon-btn" aria-label="Remove item" onClick={()=>setModules(v=>v.filter(x=>x.id!==m.id))}><Trash2 size={15}/></button></div><div className="fields three"><label>X position<input type="number" value={m.x} onChange={e=>updateModule(m.id,'x',+e.target.value)}/></label><label>Z position<input type="number" value={m.z} onChange={e=>updateModule(m.id,'z',+e.target.value)}/></label><label>Width<input type="number" value={m.width} onChange={e=>updateModule(m.id,'width',+e.target.value)}/></label><label>Height<input type="number" value={m.height} onChange={e=>updateModule(m.id,'height',+e.target.value)}/></label><label>Depth<input type="number" value={m.depth} onChange={e=>updateModule(m.id,'depth',+e.target.value)}/></label></div></div>)}</div>
-    </aside>
-    <section className="workspace"><BuiltInVisualizer/><ModuleCostSummary modules={modules}/><SketchConverter roomWidth={room.width} roomHeight={room.height} roomDepth={room.depth} onConvert={items=>setModules(items)}/><div className="viewbar"><div><span className="eyebrow">DESIGN CANVAS</span><h3>{room.name} · layout</h3></div><div className="tabs view-tabs"><button className={view==='plan'?'active':''} onClick={()=>setView('plan')}><Grid2X2 size={15}/> Plan</button><button className={view==='elevation'?'active':''} onClick={()=>setView('elevation')}>Elevation</button><button className={view==='3d'?'active':''} onClick={()=>setView('3d')}><Cuboid size={15}/> 3D</button></div></div>
-      {view==='3d'?<Scene3D modules={modules} room={room}/>:<div className="drawing"><svg viewBox={`-20 -25 ${room.width+40} ${view==='plan'?room.depth+55:room.height+55}`} role="img" aria-label={view==='plan'?'Top-down space plan':'Front elevation'}>
-        <defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#e9e6df" strokeWidth=".35"/></pattern></defs>
-        <rect x="0" y="0" width={room.width} height={view==='plan'?room.depth:room.height} fill="url(#grid)" stroke="#77746d" strokeWidth="1.2"/>
-        {modules.map(m=><g key={m.id}><rect x={m.x} y={view==='plan'?room.depth-m.z-m.depth:room.height-m.height} width={m.width} height={view==='plan'?m.depth:m.height} fill={m.color} stroke="#6e6a62" strokeWidth=".8"/><text x={m.x+m.width/2} y={view==='plan'?room.depth-m.z-m.depth/2:room.height-m.height/2} fontSize="5" textAnchor="middle" dominantBaseline="middle" fill="#49463f">{m.system} {m.width}</text></g>)}
-        <text x={room.width/2} y={view==='plan'?room.depth+13:-9} textAnchor="middle" fontSize="6" fill="#5b5851">{room.width} cm</text>
-      </svg><div className="drawing-note">{view==='plan'?'Top view · items positioned with X and Z coordinates':'Front elevation · item heights shown from floor level'}</div></div>}
-      <div className="checks"><div className="check"><span className="eyebrow">WIDTH OCCUPIED</span><strong>{used} / {room.width} cm</strong><div className="meter"><i style={{width:`${Math.min(100,used/Math.max(1,room.width)*100)}%`}}/></div><small>{remaining>=0?`${remaining} cm unoccupied by summed widths`:`${Math.abs(remaining)} cm over summed width`}</small></div><div className="check"><span className="eyebrow">SYSTEM MIX</span><strong>{totals.PAX||0} PAX · {totals.METOD||0} METOD</strong><small>One shared space model</small></div><div className="check"><span className="eyebrow">BOUNDARY CHECK</span><strong className={warnings.length?'bad':'good'}>{warnings.length?'Needs attention':'Basic checks pass'}</strong><small>Checks item bounds against space dimensions</small></div></div>
-      {warnings.length>0&&<div className="warning"><AlertTriangle size={17}/><span>{warnings.length} item(s) extend beyond the space boundaries or exceed its height.</span></div>}
-      <div className="handoff"><div><span className="eyebrow">PLANNER HAND-OFF</span><h3>Continue in IKEA planners</h3><p>Open the official German planners in separate tabs. This prototype does not inject a project into IKEA or generate IKEA planning codes.</p></div><div className="handoff-buttons"><a href="https://www.ikea.com/de/de/planners/" target="_blank" rel="noreferrer">IKEA planner overview <ExternalLink size={14}/></a><a href="https://www.ikea.com/addon-app/storageone/pax/web/latest/de/de/" target="_blank" rel="noreferrer">Open PAX planner <ExternalLink size={14}/></a><a href="https://kitchen.planner.ikea.com/de/de/" target="_blank" rel="noreferrer">Open kitchen / METOD planner <ExternalLink size={14}/></a></div></div>
-      <div className="export-row"><div><b>Combined draft shopping list</b><small>CSV includes the current module list and any catalogue prices; missing prices remain blank. Cost edits are reflected in the cost summary.</small></div><button onClick={exportCSV}><Download size={15}/> Export CSV</button></div>
-      <CatalogBrowser onAdd={(product) => setModules(v => [...v, { ...product, id: crypto.randomUUID(), x:0, z:0 }])} />
-    </section></div>
-    <footer>Prototype v0.2 · Geometry shown here is editable sample data, not a recommended room size. Doors, windows, irregular boundaries and non-IKEA furniture are planned extensions.</footer>
+    <header><div className="brand"><div className="brand-mark">I</div><div><span className="eyebrow">DRAWING-BASED INTERIOR PLANNING</span><h1>Unified IKEA Planner</h1></div></div><span className="market">IKEA Germany · planning concept</span></header>
+    <section className="intro"><span className="step">01</span><div><h2>Upload your room or cupboard sketch</h2><p>Upload a drawing or photo, mark the cupboard area, enter the room dimensions, then generate a PAX or METOD module layout.</p></div></section>
+    <div className="workflow">
+      <section className="panel">
+        <div className="section-title"><ImagePlus size={18}/><div><h3>1. Drawing or photo</h3><p>PNG, JPG or WebP · maximum 12 MB</p></div></div>
+        {!image ? <label className="upload-zone"><ImagePlus size={28}/><b>Choose drawing or photo</b><span>Room plan, hand sketch or cupboard reference</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>upload(e.target.files?.[0])}/></label> :
+          <><div className="image-mark-area" ref={imageArea} onClick={markImage}><img src={image} alt="Uploaded drawing to mark cupboard area"/>{mark.map((p,i)=><span className="mark-dot" key={i} style={{left:(p.x*100)+'%',top:(p.y*100)+'%'}}>{i+1}</span>)}{mark.length===2&&<div className="mark-rect" style={{left:(Math.min(mark[0].x,mark[1].x)*100)+'%',top:(Math.min(mark[0].y,mark[1].y)*100)+'%',width:(Math.abs(mark[0].x-mark[1].x)*100)+'%',height:(Math.abs(mark[0].y-mark[1].y)*100)+'%'}}/>}</div><div className="image-actions"><span>{fileName}</span><button className="text-button" onClick={()=>upload()}><X size={14}/> Remove image</button></div><p className="instruction">{mark.length===0?'Click the first corner of the cupboard sketch.':mark.length===1?'Click the opposite corner to mark the cupboard sketch.':'Cupboard area marked. You can clear the marks and try again.'}</p><button className="text-button" onClick={()=>setMark([])}><RotateCcw size={14}/> Reset cupboard marking</button></>}
+        <p className="helper">The two marked points confirm which part of the drawing represents the intended cupboard. They are used as a visual reference; dimensions are taken from the room measurements below.</p>
+      </section>
+      <section className="panel">
+        <div className="section-title"><Ruler size={18}/><div><h3>2. Room dimensions</h3><p>Enter 3 or 4 wall lengths in centimetres.</p></div></div>
+        <div className="wall-list">{walls.map((w,i)=><div className="wall-row" key={w.id}><label><span>Wall {i+1} length (cm)</span><input type="number" min="1" value={w.length} placeholder="e.g. 320" onChange={e=>setWalls(current=>current.map(item=>item.id===w.id?{...item,length:e.target.value}:item))}/></label>{walls.length===4&&<button className="remove-wall" onClick={()=>removeWall(w.id)} aria-label="Remove wall">×</button>}</div>)}</div>
+        {walls.length===3&&<button className="text-button add-wall" onClick={addWall}>+ Add fourth wall</button>}
+        <div className="form-grid"><label><span>Ceiling height (cm)</span><input type="number" min="1" value={ceiling} onChange={e=>setCeiling(e.target.value)}/></label><label><span>Clear depth in front of cupboard (cm)</span><input type="number" min="1" value={depth} onChange={e=>setDepth(e.target.value)}/></label></div>
+        <label className="target-wall"><span>Wall to furnish</span><select value={targetWall} onChange={e=>setTargetWall(e.target.value)}>{walls.map((w,i)=><option key={w.id} value={w.id}>Wall {i+1} {w.length? '· '+w.length+' cm':''}</option>)}</select></label>
+        <p className="helper">For an open section rather than a full room, enter the usable wall lengths and the clear depth available in front of the cabinet.</p>
+      </section>
+    </div>
+    <section className="panel generator">
+      <div className="section-title"><CheckCircle2 size={18}/><div><h3>3. Generate interior</h3><p>Compare a PAX or METOD layout for the selected wall.</p></div></div>
+      <div className="system-switch"><button className={system==='PAX'?'selected':''} onClick={()=>switchSystem('PAX')}>PAX view</button><button className={system==='METOD'?'selected':''} onClick={()=>switchSystem('METOD')}>METOD view</button></div>
+      <div className="clearance-grid"><div><span>Required ceiling height</span><b>{spec.clearanceHeight} cm</b></div><div><span>Required clear depth</span><b>{spec.clearanceDepth} cm</b></div><div><span>Selected wall</span><b>{wallLength||'—'} cm</b></div><div><span>Usable cabinet span</span><b>{Math.max(0,wallLength-4)} cm</b></div></div>
+      <button className="generate-button" onClick={generate}>Generate {system} interior</button>
+      {error&&<div className="error-box"><AlertTriangle size={17}/><span>{error}</span></div>}
+      {generated&&modules.length>0&&<div className="results">
+        <div className="success-line"><CheckCircle2 size={17}/> {system} clearance checks passed. {modules.length} modules generated.</div>
+        <div className="layout-preview"><div className="preview-heading"><b>{system} · front elevation</b><span>{modulesWidth} cm of {wallLength} cm wall used</span></div><div className="cabinet-row">{modules.map(m=><div className="cabinet" key={m.id} style={{width:(m.width/Math.max(1,modulesWidth)*100)+'%'}}><span>{m.width} cm</span><small>{m.name}</small></div>)}</div><div className="leftover">Remaining wall width: {Math.max(0,wallLength-modulesWidth)} cm (includes 2 cm side clearance at each end where applicable).</div></div>
+        <div className="module-table"><div className="table-head"><b>Modules used</b><b>Dimensions (W × H × D)</b><b>Unit price</b></div>{modules.map(m=><div className="module-row" key={m.id}><span><b>{m.name}</b><small>{system} · quantity 1</small></span><span>{m.width} × {m.height} × {m.depth} cm</span><label><input type="text" inputMode="decimal" placeholder="Enter €" value={m.price} onChange={e=>updatePrice(m.id,e.target.value)}/> €</label></div>)}</div>
+        <div className="cost-total"><span>Subtotal for priced modules {missingPrices? '· '+missingPrices+' price(s) missing':''}</span><b>{pricedTotal.toLocaleString('de-DE',{style:'currency',currency:'EUR'})}</b></div>
+        <p className="helper">Only entered prices are included. Prices are not live IKEA quotes. Add fronts, interiors, fittings, legs/plinths, fillers and installation separately if required.</p>
+        <button className="export-button" onClick={exportCSV}><Download size={15}/> Export module and cost summary (CSV)</button>
+      </div>}
+      {!generated&&!error&&<p className="helper">A result is generated only when an image is uploaded, a cupboard area is marked and all selected-system clearance checks pass.</p>}
+    </section>
+    <footer>Planning aid only. Verify final dimensions, product compatibility, assembly clearance and current IKEA Germany prices before ordering.</footer>
   </main>;
 }
-function csv(v:unknown){const s=String(v??'');return `"${s.replaceAll('"','""')}"`;}
-function download(name:string,content:string,type:string){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
