@@ -105,7 +105,8 @@ function CostSummary(){
  <p className="cost-footnote">Editable reference prices, not a live IKEA quote. PAX 100 cm frame €100 and METOD high/base carcasses €71/€29 were checked on IKEA Germany pages on 23 Dec 2026. PAX 50 cm €80 is from the project's dated starter catalogue snapshot. METOD wall-cabinet price defaults to €0 until confirmed. Delivery, assembly, custom carpentry and installation are excluded.</p>
  </section>;
 }
-\nexport default function BuiltInVisualizer(){
+
+export default function BuiltInVisualizer(){
  const [system,setSystem]=useState<System>('PAX');const [width,setWidth]=useState(166);const [height,setHeight]=useState(240);const [depth,setDepth]=useState(65);const host=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!host.current)return;return createScene(host.current,system,width,height,depth);},[system,width,height,depth]);
  return <section className="built-visualizer">
