@@ -11,9 +11,9 @@ const key = process.env.RAPIDAPI_KEY;
 if (!key) throw new Error('Missing RAPIDAPI_KEY. Add it as a GitHub Actions repository secret.');
 
 const searches = [
-  { keyword: 'PAX wardrobe', system: 'PAX' },
-  { keyword: 'KOMPLEMENT', system: 'PAX' },
-  { keyword: 'METOD kitchen cabinet', system: 'METOD' },
+  { keyword: 'PAX wardrobe', system: 'PAX', kind: 'frame' },
+  { keyword: 'KOMPLEMENT', system: 'PAX', kind: 'interior' },
+  { keyword: 'METOD kitchen cabinet', system: 'METOD', kind: 'cabinet' },
 ];
 
 const first = (...values) => values.find(v => v !== undefined && v !== null && v !== '');
@@ -49,9 +49,9 @@ function collectObjects(value, out = [], depth = 0) {
   }
   return out;
 }
-function normalize(product, family) {
+function normalize(product, family, kind) {
   const name = first(product.name, product.productName, product.product_name, product.title, product.displayName);
-  const articleNo = first(product.itemNo, product.item_no, product.articleNumber, product.article_number, product.productNumber, product.product_number, product.sku, product.id);
+  const articleNo = first(product.itemNo, product.item_no, product.articleNumber, product.article_number, product.productNumber, product.product_number, product.itemNumber, product.item_number, product.sku);
   const dimensions = first(product.dimensions, product.measurements, product.productDimensions, product.product_dimensions, {});
   const unit = String(first(dimensions.unit, product.dimensionUnit, product.dimension_unit, '')).toLowerCase();
   const toCm = value => {
@@ -68,7 +68,7 @@ function normalize(product, family) {
   const url = first(product.productUrl, product.product_url, product.url, product.link);
   if (!name || !articleNo) return null;
   return {
-    id: String(articleNo), articleNo: String(articleNo), name: String(name), system: family,
+    id: String(articleNo), articleNo: String(articleNo), name: String(name), system: family, kind,
     widthCm, heightCm, depthCm, priceEur: price,
     imageUrl: typeof image === 'string' ? image : first(image?.url, image?.src),
     productUrl: typeof url === 'string' ? url : undefined,
@@ -91,7 +91,7 @@ for (const search of searches) {
   if (!response.ok) throw new Error(`Provider HTTP ${response.status} for ${search.keyword}: ${(await response.text()).slice(0, 400)}`);
   const payload = await response.json();
   for (const record of collectObjects(payload)) {
-    const normalized = normalize(record, search.system);
+    const normalized = normalize(record, search.system, search.kind);
     if (normalized && !productsByArticle.has(normalized.articleNo)) productsByArticle.set(normalized.articleNo, normalized);
   }
   await new Promise(resolve => setTimeout(resolve, 1200));
