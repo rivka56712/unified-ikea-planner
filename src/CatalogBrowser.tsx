@@ -80,7 +80,7 @@ function mergeProducts(base: Product[], incoming: Product[]) {
   return [...map.values()].sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name));
 }
 
-export default function CatalogBrowser({ onAdd }: { onAdd: (module: Omit<Module, 'id' | 'x'>) => void }) {
+export default function CatalogBrowser({ onAdd }: { onAdd: (module: Omit<Module, 'id' | 'x' | 'z'>) => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
