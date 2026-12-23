@@ -23,7 +23,8 @@ function createScene(host:HTMLDivElement, system:System, width:number, height:nu
   scene.add(new THREE.HemisphereLight('#fff5e8','#87796b',2.0));
   const key=new THREE.DirectionalLight('#fff0d9',3.3);key.position.set(-2.8,5,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-4;key.shadow.camera.right=4;key.shadow.camera.top=5;key.shadow.camera.bottom=-2;scene.add(key);
   const fill=new THREE.PointLight('#ffe0ad',38,5);fill.position.set(-.3,1.75,.2);scene.add(fill);
-  const w=width/100,h=height/100,alcoveDepth=depth/100,d=Math.min(system==='PAX'?.58:.60,alcoveDepth),n=Math.min(1,width/100*.61),right=w-n;\n  const nicheCenter=-w/2+n/2,rightCenter=-w/2+n+right/2;
+  const w=width/100,h=height/100,alcoveDepth=depth/100,d=Math.min(system==='PAX'?.58:.60,alcoveDepth),n=Math.min(1,width/100*.61),right=w-n;
+  const nicheCenter=-w/2+n/2,rightCenter=-w/2+n+right/2;
   const wood=woodTexture();
   const oak=new THREE.MeshStandardMaterial({map:wood,roughness:.76});
   const oakSide=new THREE.MeshStandardMaterial({color:'#b88d62',roughness:.8});
