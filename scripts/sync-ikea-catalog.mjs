@@ -53,9 +53,16 @@ function normalize(product, family) {
   const name = first(product.name, product.productName, product.product_name, product.title, product.displayName);
   const articleNo = first(product.itemNo, product.item_no, product.articleNumber, product.article_number, product.productNumber, product.product_number, product.sku, product.id);
   const dimensions = first(product.dimensions, product.measurements, product.productDimensions, product.product_dimensions, {});
-  const widthCm = number(first(dimensions.width, dimensions.widthCm, product.width, product.widthCm, deepFind(product, ['widthCm', 'width_cm'])));
-  const heightCm = number(first(dimensions.height, dimensions.heightCm, product.height, product.heightCm, deepFind(product, ['heightCm', 'height_cm'])));
-  const depthCm = number(first(dimensions.depth, dimensions.depthCm, product.depth, product.depthCm, deepFind(product, ['depthCm', 'depth_cm'])));
+  const unit = String(first(dimensions.unit, product.dimensionUnit, product.dimension_unit, '')).toLowerCase();
+  const toCm = value => {
+    const parsed = number(value);
+    if (parsed === undefined) return undefined;
+    const text = typeof value === 'string' ? value.toLowerCase() : '';
+    return text.includes('mm') || unit === 'mm' ? parsed / 10 : parsed;
+  };
+  const widthCm = toCm(first(dimensions.width, dimensions.widthCm, product.width, product.widthCm, deepFind(product, ['widthCm', 'width_cm'])));
+  const heightCm = toCm(first(dimensions.height, dimensions.heightCm, product.height, product.heightCm, deepFind(product, ['heightCm', 'height_cm'])));
+  const depthCm = toCm(first(dimensions.depth, dimensions.depthCm, product.depth, product.depthCm, deepFind(product, ['depthCm', 'depth_cm'])));
   const price = number(first(product.price, product.currentPrice, product.current_price, product.salesPrice, product.sales_price));
   const image = first(product.imageUrl, product.image_url, product.mainImage, product.main_image, product.image, product.productImage);
   const url = first(product.productUrl, product.product_url, product.url, product.link);
