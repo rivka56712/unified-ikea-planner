@@ -16,17 +16,20 @@ The data model is deliberately separated into a **space** (name, type and geomet
 
 ## Catalogue integration: free hybrid setup
 
-IKEA does not publish a supported public developer API for its product catalogue. This project therefore does **not** scrape IKEA pages, call undocumented IKEA endpoints, or require a paid data provider.
+IKEA does not publish a supported public developer API for its product catalogue. The repository now includes a **conservative public-page scraper** for IKEA Germany's PAX and METOD category and product pages. It does not call undocumented JSON APIs or bypass access controls. The scraper checks `robots.txt` before requesting category pages, uses a low request rate, records source URLs and dates, and refuses to replace the snapshot if too few products are parsed.
 
-The free hybrid design has three layers:
+The free hybrid design has four layers:
 
-1. **Official verification layer:** each catalogue record links to its IKEA Germany product page. Verify article number, product status and dimensions against the current IKEA listing.
+1. **Public-page discovery:** category pages identify current product listings; individual product pages provide structured product details where available.
 2. **Local normalized snapshot:** `public/catalog.de.json` is the versioned German-market catalogue used by the app.
-3. **Import/provider boundary:** import CSV or JSON records. A future official or licensed provider can use the same schema without changing the planner.
+3. **Manual import/provider boundary:** CSV or JSON imports remain supported. A future official or licensed provider can use the same schema.
+4. **Provenance and validation:** records retain article numbers, source URLs, scrape dates and only dimensions/prices actually extracted from the product page.
 
 ### What works now
 
 - Import CSV or JSON from the Catalogue snapshot panel.
+- Run `npm run catalog:scrape` to refresh the PAX/METOD snapshot from public IKEA Germany category/product pages.
+- GitHub Actions runs the refresh weekly (Monday) and can also be started manually from the Actions tab. A successful changed snapshot is committed to `public/catalog.de.json` and triggers the Pages deployment.
 - Search imported PAX and METOD records by name or article number.
 - Add a product to the plan only when all three dimensions are supplied.
 - Mark dimensions as verified with `dimensionsVerified: true`; this is an explicit provenance flag, not an automatic claim.
@@ -82,9 +85,9 @@ Equivalent JSON:
 
 Allowed `system` values are `PAX` and `METOD`. Prices are optional and should be treated as dated snapshots, not live prices. Do not copy images or catalogue data unless the source permits that use.
 
-### Important free-tier limitation
+### Important limitations
 
-There is no reliable, supported way to guarantee an always-current IKEA catalogue at zero cost without an official feed or a permitted free data source. This implementation deliberately provides a free import/export workflow rather than silently scraping IKEA or depending on a third-party quota that may change. It does **not** provide automatic live price, stock or product-status updates. The app displays snapshot/import timestamps and links each record back to IKEA for verification.
+This is a best-effort snapshot scraper, not a guaranteed complete feed or official IKEA integration. IKEA may change its page structure, block automated requests, or restrict access under its terms. The workflow fails rather than silently replacing the snapshot when it cannot collect a minimally useful set of products. Prices and product status are snapshots, not live quotes; stock and store availability are not collected. Dimensions are only marked verified when three dimensions are actually parsed from the product listing. Always verify product details on IKEA before ordering.
 
 A future connector must document its source, terms, quota, refresh cadence and failure behavior. Keep API keys server-side; never expose them in Vite `VITE_*` variables.
 
