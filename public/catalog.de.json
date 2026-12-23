@@ -2,13 +2,56 @@
   "schemaVersion": 1,
   "market": "DE",
   "currency": "EUR",
-  "provider": "Empty local snapshot",
-  "fetchedAt": null,
+  "provider": "Manually verified IKEA Germany product pages",
+  "fetchedAt": "2026-12-23T12:00:00+01:00",
   "importedAt": null,
-  "productCount": 0,
-  "products": [],
+  "productCount": 3,
+  "products": [
+    {
+      "id": "90458221",
+      "articleNo": "90458221",
+      "name": "PAX Korpus Kleiderschrank, weiß, 50×58×236 cm",
+      "system": "PAX",
+      "widthCm": 49.8,
+      "heightCm": 236.4,
+      "depthCm": 58,
+      "priceEur": 80,
+      "productUrl": "https://www.ikea.com/de/de/p/pax-korpus-kleiderschrank-weiss-90458221/",
+      "source": "IKEA Deutschland product page checked 2026-12-23",
+      "dimensionsVerified": true,
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "id": "90256893",
+      "articleNo": "90256893",
+      "name": "KOMPLEMENT Kleiderstange, weiß, 50 cm",
+      "system": "PAX",
+      "widthCm": 50,
+      "priceEur": 5,
+      "productUrl": "https://www.ikea.com/de/de/p/komplement-kleiderstange-weiss-90256893/",
+      "source": "IKEA Deutschland product page checked 2026-12-23; only 50 cm size recorded",
+      "dimensionsVerified": false,
+      "updatedAt": "2026-12-23"
+    },
+    {
+      "id": "50205626",
+      "articleNo": "50205626",
+      "name": "METOD Unterschrank, weiß, 60×60×80 cm",
+      "system": "METOD",
+      "widthCm": 60,
+      "heightCm": 80,
+      "depthCm": 60,
+      "priceEur": 29,
+      "productUrl": "https://www.ikea.com/de/de/p/metod-unterschrank-weiss-50205626/",
+      "source": "IKEA Deutschland product page checked 2026-12-23",
+      "dimensionsVerified": true,
+      "updatedAt": "2026-12-23"
+    }
+  ],
   "limitations": [
-    "No live or automated IKEA feed is configured.",
-    "Import only catalogue data you are entitled to use; verify product details on IKEA Germany before purchase."
+    "Starter sample only: three manually checked products, not the complete IKEA Germany catalogue.",
+    "Prices are dated snapshots and may change; store availability is not included.",
+    "KOMPLEMENT clothes rail has incomplete geometry and is intentionally not addable as a 3D block.",
+    "A product record does not establish PAX/KOMPLEMENT or METOD compatibility; verify the exact combination before purchase."
   ]
 }
