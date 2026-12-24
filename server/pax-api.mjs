@@ -163,11 +163,11 @@ async function route(req, res) {
     });
     return res.end();
   }
-  if (TOKEN && req.headers.authorization !== `Bearer ${TOKEN}`) {
-    return json(res, 401, { success: false, error: "Missing or invalid bearer token." });
-  }
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   const path = url.pathname;
+  if (TOKEN && path !== "/health" && req.headers.authorization !== `Bearer ${TOKEN}`) {
+    return json(res, 401, { success: false, error: "Missing or invalid bearer token." });
+  }
   try {
     const result = await serial(async () => {
       if (req.method === "GET" && path === "/health") {
