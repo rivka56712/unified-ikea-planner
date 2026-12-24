@@ -150,3 +150,84 @@ The built-in visualizer uses Three.js WebGL with physically based materials, pro
 ## GitHub Pages hosting
 
 The site is configured for deployment to GitHub Pages at `https://rivka56712.github.io/unified-ikea-planner/`. The `Deploy to GitHub Pages` workflow builds the Vite app and publishes `dist/` on pushes to `main`. Enable GitHub Pages with **Settings → Pages → Build and deployment → Source: GitHub Actions** if it is not already enabled.
+
+
+## Experimental IKEA PAX planner API (Germany)
+
+The repository now includes a **local REST adapter** that drives the official IKEA PAX planner in Chromium. It uses the planner's in-page agent command bridge (enabled by the planner's `e2e=true&enableAgent=true` flags), so IKEA's own planner validates article compatibility and placement. This is substantially more capable than the static catalogue-width estimator: it can browse the planner's categories and compatible articles, place and move real planner items, read the planner-generated shopping list, and save/open IKEA design codes.
+
+This is an unofficial integration over undocumented IKEA planner functionality. It is not an IKEA-supported API; IKEA can change the bridge, planner route, article schema or price endpoint without notice. Use it for personal planning, keep request volume low, and verify the resulting design and prices on IKEA.de.
+
+### Start the local API
+
+Requires Node.js 22.18+ and a Chromium browser installed by Playwright:
+
+```bash
+npm install
+npx playwright install chromium
+PAX_LOCALE=de/de npm run api:pax
+```
+
+The service listens on `http://127.0.0.1:8787`. On Windows PowerShell, set the market first with `$env:PAX_LOCALE="de/de"`, then run `npm run api:pax`. Set `PAX_HEADLESS=false` to show the browser while debugging.
+
+The service is local by default. If you deliberately expose it on a network interface, set a long random `PAX_API_TOKEN` and configure `PAX_API_HOST`; the server refuses non-local binding without a token. Send the token as `Authorization: Bearer <token>`. Do not expose this service directly to the public internet without TLS, authentication, rate limiting and a trusted deployment environment.
+
+### Example workflow
+
+```bash
+# Start a browser session
+curl -X POST http://127.0.0.1:8787/api/session/start
+
+# Inspect the default room and its wall IDs
+curl http://127.0.0.1:8787/api/room
+
+# Browse available categories
+curl http://127.0.0.1:8787/api/catalog/categories
+
+# List frame articles
+curl "http://127.0.0.1:8787/api/catalog/articles?category=frames"
+
+# Set room dimensions (millimetres)
+curl -X PUT http://127.0.0.1:8787/api/room/dimensions \
+  -H "Content-Type: application/json" \
+  -d '{"width":3200,"depth":2800,"height":2400}'
+
+# Place an article using a wallId from /api/room and articleId from /api/catalog/articles
+curl -X POST http://127.0.0.1:8787/api/items \
+  -H "Content-Type: application/json" \
+  -d '{"wallId":"<wall-id>","articleId":"<article-id>","x":0,"y":0}'
+
+# Read IKEA's parts list and current planner prices
+curl http://127.0.0.1:8787/api/shopping-list
+
+# Save and get an IKEA design code
+curl -X POST http://127.0.0.1:8787/api/design/save
+```
+
+### Available endpoints
+
+- `POST /api/session/start`, `POST /api/session/close`
+- `POST /api/design/new`, `POST /api/design/open`, `POST /api/design/save`
+- `GET /api/room`, `PUT /api/room/dimensions`
+- `GET /api/catalog/categories`, `GET /api/catalog/articles?category=...&referenceArticleId=...`
+- `POST /api/items`, `PATCH /api/items/{entityId}`, `DELETE /api/items/{entityId}`
+- `POST /api/items/{entityId}/finish`, `POST /api/items/{entityId}/handedness`
+- `POST /api/scene/visual`, `GET /api/shopping-list`, `GET /api/screenshot`
+- `GET /health`
+
+All geometry values are in **millimetres**. The shopping-list endpoint returns IKEA article numbers, quantities and the prices exposed by the planner; unpriced items are listed separately. The screenshot endpoint returns a PNG.
+
+OpenAPI description: [docs/pax-api.openapi.yaml](docs/pax-api.openapi.yaml).
+
+### Architecture and limitations
+
+- GitHub Pages is static hosting and cannot run Chromium or this REST service. The API must run on your computer or on a separate Node host with Playwright/Chromium installed.
+- The API currently controls one planner session at a time. It is intended for one user, not concurrent multi-user hosting.
+- The browser session is the source of truth for compatibility and layout. The app's local catalogue snapshot is not injected into IKEA's planner.
+- This adapter currently targets the PAX planner for the German market (`de/de`). The METOD planner is a separate application and is not covered by this PAX API.
+- It does not sign in to an IKEA account automatically. Saving/opening and shopping-list behavior should be checked in the actual browser session.
+- A public hosted deployment would need persistent browser infrastructure and stronger session isolation; the free GitHub Pages deployment alone cannot provide it.
+
+### Reverse-engineering reference
+
+The bridge workflow and command names were informed by the public MIT-licensed [antiremy/ikea-pax-mcp](https://github.com/antiremy/ikea-pax-mcp) project. This repository implements its own HTTP adapter rather than copying that project's source. The upstream project documents the same caveat: this depends on private, undocumented parts of IKEA's website and may break when IKEA updates the planner.
