@@ -233,7 +233,7 @@ async function route(req, res) {
         }
         return await command("placeAtPosition", { wallId: String(input.wallId), articleId: String(input.articleId), position: { x: input.x, y: input.y } });
       }
-      const itemMatch = path.match(/^\/api\/items\/(\d+)$/);
+      const itemMatch = path.match(/^\/api\/items\/(\d+)(?:\/(finish|handedness))?$/);
       if (itemMatch && req.method === "DELETE" && !itemMatch[2]) return await command("removeEntity", { entityId: Number(itemMatch[1]) });
       if (itemMatch && req.method === "PATCH" && !itemMatch[2]) {
         const input = await body(req);
