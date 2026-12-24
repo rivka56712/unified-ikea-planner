@@ -193,7 +193,10 @@ async function route(req, res) {
       if (req.method === "POST" && path === "/api/design/open") {
         const input = await body(req);
         if (!input.designCode || !/^[A-Z0-9]+$/i.test(input.designCode)) throw new Error("Provide a valid IKEA design code.");
-        await ensurePage(`/vpc/${encodeURIComponent(input.designCode.trim().toUpperCase())}`);
+        await ensurePage();
+        await page.goto(plannerUrl(`/vpc/${encodeURIComponent(input.designCode.trim().toUpperCase())}`), { waitUntil: "domcontentloaded" });
+        await page.waitForFunction(() => typeof window.runAgentCommand === "function", null, { timeout: READY_TIMEOUT_MS });
+        await page.waitForFunction(() => document.querySelector("[data-testid=done-loading]") !== null, null, { timeout: READY_TIMEOUT_MS });
         return await command("getSceneGeometry");
       }
       if (req.method === "POST" && path === "/api/design/save") {
@@ -231,18 +234,18 @@ async function route(req, res) {
         return await command("placeAtPosition", { wallId: String(input.wallId), articleId: String(input.articleId), position: { x: input.x, y: input.y } });
       }
       const itemMatch = path.match(/^\/api\/items\/(\d+)$/);
-      if (itemMatch && req.method === "DELETE") return await command("removeEntity", { entityId: Number(itemMatch[1]) });
-      if (itemMatch && req.method === "PATCH") {
+      if (itemMatch && req.method === "DELETE" && !itemMatch[2]) return await command("removeEntity", { entityId: Number(itemMatch[1]) });
+      if (itemMatch && req.method === "PATCH" && !itemMatch[2]) {
         const input = await body(req);
         if (!Number.isFinite(input.dx) || !Number.isFinite(input.dy)) throw new Error("dx and dy are required in millimetres.");
         return await command("moveBy", { entityId: Number(itemMatch[1]), dx: input.dx, dy: input.dy });
       }
-      if (itemMatch && req.method === "POST" && path.endsWith("/finish")) {
+      if (itemMatch && req.method === "POST" && itemMatch[2] === "finish") {
         const input = await body(req);
         if (!input.finish) throw new Error("finish is required.");
         return await command("changeFinish", { entityId: Number(itemMatch[1]), finish: String(input.finish) });
       }
-      if (itemMatch && req.method === "POST" && path.endsWith("/handedness")) {
+      if (itemMatch && req.method === "POST" && itemMatch[2] === "handedness") {
         const input = await body(req);
         if (!["left", "right"].includes(input.handedness)) throw new Error("handedness must be left or right.");
         return await command("setHandedness", { entityId: Number(itemMatch[1]), handedness: input.handedness });
