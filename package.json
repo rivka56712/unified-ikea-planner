@@ -10,7 +10,8 @@
     "catalog:validate": "node scripts/validate-catalog.mjs",
     "planner:pax": "node server/open-planner.mjs pax",
     "planner:metod": "node server/open-planner.mjs metod",
-    "catalog:scrape": "node scripts/scrape-ikea-catalog.mjs"
+    "catalog:scrape": "node scripts/scrape-ikea-catalog.mjs",
+    "api:pax": "node server/pax-api.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
@@ -19,7 +20,8 @@
     "react": "latest",
     "react-dom": "latest",
     "lucide-react": "latest",
-    "three": "latest"
+    "three": "latest",
+    "playwright": "^1.66.0"
   },
   "devDependencies": {
     "@types/react": "latest",
