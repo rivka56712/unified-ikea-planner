@@ -1,0 +1,207 @@
+openapi: 3.1.0
+info:
+  title: Unified IKEA PAX Planner API
+  version: 0.1.0
+  description: >-
+    Unofficial local REST adapter for the IKEA Germany PAX web planner.
+    It automates the official planner in Chromium and delegates fit validation
+    to IKEA's own planner engine. The underlying bridge is undocumented and may change.
+servers:
+  - url: http://127.0.0.1:8787
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      security: []
+      summary: API and browser session status
+      responses:
+        '200': { description: Status }
+  /api/session/start:
+    post:
+      summary: Start the IKEA PAX planner browser
+      responses:
+        '200': { description: Planner started }
+  /api/session/close:
+    post:
+      summary: Close the browser session
+      responses:
+        '200': { description: Session closed }
+  /api/design/new:
+    post:
+      summary: Create a blank room design
+      responses:
+        '200': { description: Room geometry }
+  /api/design/open:
+    post:
+      summary: Open a saved IKEA design code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [designCode]
+              properties:
+                designCode: { type: string }
+      responses:
+        '200': { description: Loaded room geometry }
+  /api/design/save:
+    post:
+      summary: Save design and return an IKEA share code
+      responses:
+        '200': { description: Design code and URL }
+  /api/room:
+    get:
+      summary: Read room walls and placed entities
+      responses:
+        '200': { description: Room geometry }
+  /api/room/dimensions:
+    put:
+      summary: Set room dimensions in millimetres
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [width, depth, height]
+              properties:
+                width: { type: number, exclusiveMinimum: 0 }
+                depth: { type: number, exclusiveMinimum: 0 }
+                height: { type: number, exclusiveMinimum: 0 }
+      responses:
+        '200': { description: IKEA planner validation result }
+  /api/catalog/categories:
+    get:
+      summary: List PAX planner article categories
+      responses:
+        '200': { description: Categories }
+  /api/catalog/articles:
+    get:
+      summary: List articles, optionally filtered to a compatible frame
+      parameters:
+        - in: query
+          name: category
+          required: true
+          schema: { type: string }
+        - in: query
+          name: referenceArticleId
+          schema: { type: string }
+      responses:
+        '200': { description: Articles and compatibility data }
+  /api/items:
+    post:
+      summary: Place an IKEA article on a wall
+      description: x and y are millimetres; the planner snaps to valid positions and rejects invalid placements.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wallId, articleId, x, y]
+              properties:
+                wallId: { type: string }
+                articleId: { type: string }
+                x: { type: number }
+                y: { type: number }
+      responses:
+        '200': { description: Placement result }
+        '422': { description: IKEA planner rejected the placement }
+  /api/items/{entityId}:
+    parameters:
+      - in: path
+        name: entityId
+        required: true
+        schema: { type: integer }
+    patch:
+      summary: Move an item by dx/dy millimetres
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dx, dy]
+              properties:
+                dx: { type: number }
+                dy: { type: number }
+      responses:
+        '200': { description: Move result }
+    delete:
+      summary: Remove an item
+      responses:
+        '200': { description: Removal result }
+  /api/items/{entityId}/finish:
+    post:
+      summary: Change an item's finish
+      parameters:
+        - in: path
+          name: entityId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [finish]
+              properties:
+                finish: { type: string }
+      responses:
+        '200': { description: Finish result }
+  /api/items/{entityId}/handedness:
+    post:
+      summary: Set left/right door handedness
+      parameters:
+        - in: path
+          name: entityId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handedness]
+              properties:
+                handedness: { type: string, enum: [left, right] }
+      responses:
+        '200': { description: Handedness result }
+  /api/scene/visual:
+    post:
+      summary: Toggle scene measurements, doors, propping or night mode
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [visual, enabled]
+              properties:
+                visual: { type: string, enum: [measurements, doors, propping, nightMode] }
+                enabled: { type: boolean }
+      responses:
+        '200': { description: Visual setting result }
+  /api/shopping-list:
+    get:
+      summary: Read IKEA-generated shopping list with article numbers and prices
+      responses:
+        '200': { description: Shopping list and total }
+  /api/screenshot:
+    get:
+      summary: Capture the PAX planner 3D scene
+      responses:
+        '200':
+          description: PNG screenshot
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
